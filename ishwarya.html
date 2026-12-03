@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ishwarya's Azure and Terraform guide for the ITTechGenie Employee Leave Management Portal.">
+  <title>Ishwarya | Azure &amp; Terraform Guide</title>
+  <style>
+    :root { --ink:#172b4d; --muted:#66758b; --line:#dfe6ef; --blue:#2468c9; --navy:#102a43; --canvas:#f3f6fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--canvas); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { padding:28px max(5vw,20px); background:var(--navy); color:#fff; }
+    header p { margin:6px 0 0; color:#d7e2ef; }
+    main { width:min(1000px,92%); margin:24px auto 60px; }
+    article { margin:16px 0; padding:clamp(18px,3vw,30px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3rem); }
+    h2 { margin:0 0 12px; color:var(--navy); font-size:1.45rem; }
+    h3 { margin:20px 0 6px; color:#234466; }
+    a { color:var(--blue); }
+    code { padding:2px 5px; border-radius:4px; background:#edf2f7; overflow-wrap:anywhere; }
+    pre { overflow:auto; padding:14px; border-radius:8px; background:#101b2a; color:#e7edf5; }
+    pre code { padding:0; background:none; color:inherit; }
+    li { margin:7px 0; }
+    .note { padding:12px; border-left:4px solid #d34b42; background:#fff0ef; }
+    @media print { body { background:#fff; } header { background:#fff; color:#111; padding:10px 0; } header p { color:#333; } main { width:100%; } article { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="Team.html">← Team guide</a></p>
+    <h1>Ishwarya — Cloud &amp; Terraform Engineer</h1>
+    <p>Own approved Azure infrastructure provisioning, Terraform validation, and VM/network readiness.</p>
+  </header>
+  <main>
+    <article id="complete-git-workflow">
+      <h2>Complete v1.0 and v1.1 Terraform Git workflow</h2>
+      <p>Pull <code>main</code>, verify the existing Azure resource group in the selected subscription, create an infrastructure branch, change only Terraform files, validate and plan, get approval, push and open a PR, then merge only after team review.</p>
+      <h3>1. Sync main and inspect</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git --no-pager diff origin/main...HEAD</code></pre>
+      <h3>2. Create the infrastructure branch</h3>
+      <pre><code>git switch -c infra/azure-release-readiness</code></pre>
+      <h3>3. Validate and plan locally</h3>
+      <p>Terraform looks up the existing <code>rg-ittechgenie-devops-002</code> group; it does not create, modify, or delete that group. Confirm it exists in the selected subscription before planning:</p>
+      <pre><code>az group show --name rg-ittechgenie-devops-002 --query "{name:name, location:location}" -o table</code></pre>
+      <p>If an older Terraform state still tracks <code>azurerm_resource_group.portal</code> as managed, securely back up the state and inspect the planned changes. Remove only that state binding with <code>terraform state rm azurerm_resource_group.portal</code> before planning; this command does not delete the Azure resource group. Stop if the plan proposes deleting the existing group.</p>
+      <pre><code>cd terraform
+terraform fmt -check
+terraform fmt -diff
+terraform init -backend=false
+terraform validate
+terraform plan -out=itg-v1.plan
+cd ..</code></pre>
+      <p>Do not add Terraform state or plan files. Apply only after explicit owner approval.</p>
+      <h3>4. Commit and push Terraform changes</h3>
+      <pre><code>git add terraform/main.tf terraform/variables.tf terraform/outputs.tf terraform/setup.sh
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "infra: prepare Azure readiness for portal releases"
+git push -u origin HEAD</code></pre>
+      <h3>5. Open the PR and wait for review</h3>
+      <pre><code>gh pr create --base main --head HEAD \
+  --title "Infra: Azure release readiness" \
+  --body "Provisions or validates approved Central India infrastructure for v1.0 and v1.1."
+
+gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+      <h3>6. Approved apply and post-merge sync</h3>
+      <pre><code># Only after explicit approval:
+cd terraform
+terraform apply itg-v1.plan
+terraform output -raw vm_public_ip
+cd ..
+
+# After Fardeen merges the approved PR:
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5</code></pre>
+      <p><strong>Stop rule:</strong> never apply or destroy infrastructure without approval, never commit private keys/state, and never expose secret values.</p>
+    </article>
+    <article id="v1-0-v1-1-infrastructure">
+      <h2>v1.0 and v1.1 infrastructure runbook</h2>
+      <p>The existing <code>rg-ittechgenie-devops-002</code> group is a prerequisite shared by both releases. Terraform looks it up and manages the portal network and VM resources inside it; it does not create, modify, or delete the group. v1.1 deploys only application files and does not require new infrastructure unless the team approves a change.</p>
+      <h3>v1.0 infrastructure branch and PR</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git switch -c infra/azure-v1-readiness
+
+az group show --name rg-ittechgenie-devops-002 --query "{name:name, location:location}" -o table
+cd terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
+terraform plan -out=itg-v1.plan
+cd ..
+
+# Never stage state, plan output, credentials, or private keys.
+git add terraform/main.tf terraform/variables.tf terraform/outputs.tf
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "infra: prepare Azure for portal v1.0"
+git push -u origin HEAD
+gh pr create --base main --head HEAD \
+  --title "Infra: prepare Azure for portal v1.0" \
+  --body "Validates approved Azure resources and readiness for the first release."
+gh pr view --web
+gh pr checks
+# Apply only after explicit approval and merge through the approved PR process.
+git switch main
+git pull --ff-only origin main</code></pre>
+      <h3>v1.1 infrastructure check (no change expected)</h3>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git status --short --branch
+
+# The v1.1 app release reuses v1.0 Azure resources.
+# If there are no infrastructure changes, stop here; no branch or PR is needed.
+
+# Only if an infrastructure change has been approved:
+git switch -c infra/azure-v1-1-readiness
+cd terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
+terraform plan -out=itg-v1-1.plan
+cd ..
+
+git diff --check
+# Stage only approved, changed Terraform source files; never add plans/state.
+git add terraform/main.tf terraform/variables.tf terraform/outputs.tf
+git diff --cached --check
+git --no-pager diff --cached
+git commit -m "infra: update approved v1.1 requirements"
+git push -u origin HEAD
+gh pr create --base main --head HEAD \
+  --title "Infra: approved v1.1 Azure change" \
+  --body "Documents and validates an approved infrastructure change for v1.1."
+gh pr view --web
+gh pr checks
+# Apply only after approval and merge through the approved PR process.
+git switch main
+git pull --ff-only origin main</code></pre>
+      <pre><code>ssh-keygen -t ed25519 -f ~/.ssh/azure_itg_key -C "itg-devops-002"
+cd terraform
+terraform fmt -check
+terraform validate
+terraform plan -out=itg-v1.plan
+# Apply only after explicit team/owner approval.
+terraform apply itg-v1.plan
+terraform output -raw vm_public_ip</code></pre>
+      <ul>
+        <li>Keep Central India, the resource group, VNet, subnet, Standard static public IP, NSG, NIC, Ubuntu 22.04 VM, and Standard_B1s unchanged.</li>
+        <li>Restrict SSH to an approved trusted IP/CIDR rather than <code>*</code> in production.</li>
+        <li>Share only <code>AZURE_VM_IP</code> and normal VM readiness status with Sanjay/Neha; never share the private key or Terraform state.</li>
+        <li>Coordinate v1.1 with Sanjay after the main merge. Application changes do not replace Azure resources.</li>
+      </ul>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git switch -c infra/azure-release-readiness
+git add terraform
+git diff --cached --check
+git commit -m "infra: confirm Azure readiness for v1.0 and v1.1"
+git push -u origin infra/azure-release-readiness
+gh pr create --base main --head infra/azure-release-readiness \
+  --title "Infra: Azure readiness for portal releases" \
+  --body "Validates infrastructure used by v1.0 and v1.1 deployments."</code></pre>
+    </article>
+    <article>
+      <h2>1. Your responsibility and files</h2>
+      <ul>
+        <li><code>terraform/main.tf</code> — lookup of the existing Azure resource group plus network, NSG, public IP, NIC, and VM resources deployed inside it.</li>
+        <li><code>terraform/variables.tf</code> — region, VM user, SSH key, SSH source CIDR, and tags.</li>
+        <li><code>terraform/outputs.tf</code> — outputs the VM public IP.</li>
+      </ul>
+      <p>Sanjay owns <code>terraform/setup.sh</code> and configures Apache/Nginx. Coordinate the public IP with Sanjay through the team's approved private channel. Never send the SSH private key. The web application is static; leave data is in each browser, not in Azure.</p>
+    </article>
+
+    <article>
+      <h2>Your timing and AI prompt</h2>
+      <ol>
+        <li><strong>Day 0:</strong> Confirm the approved subscription, Central India region, SSH source IP, VM requirements, and interface to Sanjay's <code>terraform/setup.sh</code>.</li>
+        <li><strong>Day 1:</strong> Review/edit the Terraform resource files on <code>infra/azure-readiness</code>. Run <code>terraform fmt -check</code>, <code>terraform validate</code>, and <code>terraform plan</code>; share the plan for approval before any apply.</li>
+        <li><strong>Day 1–2:</strong> After explicit approval, apply resources, confirm cloud-init and VM reachability, and send Sanjay the public IP through the approved private channel. Never share the private SSH key.</li>
+        <li><strong>Before the first main merge/deploy:</strong> Work with Sanjay to verify HTTP and Apache/Nginx readiness. Coordinate with Fardeen and Neha to confirm required Actions secrets are configured; do not expose secret values.</li>
+        <li><strong>Day 3:</strong> Present Terraform plan/apply and Azure infrastructure evidence; do not run <code>terraform destroy</code> without explicit approval.</li>
+      </ol>
+      <p><strong>Prompt template (use only if helpful):</strong></p>
+      <pre><code>Review the existing Terraform files for the approved Central India Azure VM, network, NSG, and public IP. Propose minimal changes using variables; restrict SSH to an approved trusted IP. Explain fmt, validate, and plan results. Do not apply or destroy resources without explicit approval, and do not expose credentials, state, or private keys.</code></pre>
+      <p class="note">This is a reusable prompt template, not proof it was used. Save the real prompt and review notes only if you actually use AI assistance.</p>
+    </article>
+
+    <article>
+      <h2>2. What Terraform provisioning code you write</h2>
+      <p>Your code uses an existing Azure resource group and creates/configures the portal network and VM resources inside it; it does not create the group or implement employee website features.</p>
+      <h3><code>terraform/main.tf</code> — Azure resource declarations</h3>
+      <pre><code>data "azurerm_resource_group" "portal" {
+  name = var.resource_group_name
+}
+
+resource "azurerm_public_ip" "portal" {
+  name                = "pip-ittechgenie-devops-002"
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.portal.name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}</code></pre>
+      <h3><code>terraform/main.tf</code> — use the SSH source variable</h3>
+      <pre><code>security_rule {
+  name                  = "allow-ssh"
+  priority              = 110
+  direction             = "Inbound"
+  access                = "Allow"
+  protocol              = "Tcp"
+  destination_port_range = "22"
+  source_address_prefix = var.ssh_source_address_prefix
+}</code></pre>
+      <p>The existing <code>terraform/variables.tf</code> default is currently <code>*</code>. Before a real cloud apply, set a trusted source in ignored local <code>terraform/terraform.tfvars</code>:</p>
+      <pre><code>ssh_source_address_prefix = "YOUR_TRUSTED_PUBLIC_IP/32"</code></pre>
+      <p>Do not publish a team member's IP or credentials in Git.</p>
+      <p>Sanjay owns the guest VM web-server bootstrap in <code>terraform/setup.sh</code>. Your Terraform resource files pass that setup script as VM custom data; coordinate any interface changes with Sanjay.</p>
+    </article>
+
+    <article>
+      <h2>3. Provisioning steps</h2>
+      <p><strong>Prerequisites:</strong> approval to use the intended Azure subscription, the existing <code>rg-ittechgenie-devops-002</code> resource group in that subscription, Azure CLI, Terraform 1.5+, and a dedicated SSH key. Azure resources may incur charges. Terraform fails during lookup if the group does not exist; it will not create it.</p>
+      <ol>
+        <li>Read <code>terraform/main.tf</code>, <code>terraform/variables.tf</code>, and <code>PROJECT.md</code>. Confirm region, size, network ports, and intended subscription with the team.</li>
+        <li>Sign in, select the exact approved subscription, and ensure the Terraform identity is set.</li>
+        <li>Use a trusted public address with <code>/32</code> for SSH. The current variable default is <code>*</code>; do not provision with that open SSH setting for a real deployment.</li>
+        <li>Initialize and validate Terraform. Review the plan carefully for subscription, resource names, network exposure, and cost.</li>
+        <li>Apply only after explicit team approval. Record the public IP and verify cloud-init and HTTP with Sanjay.</li>
+      </ol>
+      <pre><code># From the repository root; only use the approved subscription
+az login
+az account set --subscription "&lt;AZURE_SUBSCRIPTION_ID&gt;"
+export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+az group show --name rg-ittechgenie-devops-002 --query "{name:name, location:location}" -o table
+
+ssh-keygen -t ed25519 -f ~/.ssh/azure_itg_key -C "itg-devops-002"
+chmod 600 ~/.ssh/azure_itg_key
+
+# Create terraform/terraform.tfvars locally (ignored by Git):
+# ssh_source_address_prefix = "YOUR_TRUSTED_PUBLIC_IP/32"
+cd terraform
+terraform init
+terraform fmt -check
+terraform validate
+# If prior state tracks azurerm_resource_group.portal as managed, securely back up
+# the state and run: terraform state rm azurerm_resource_group.portal
+terraform plan -out=itg.plan
+# Review the plan, stop if it proposes deleting the existing group, and obtain approval.
+terraform apply itg.plan
+terraform output -raw vm_public_ip</code></pre>
+      <p>The SSH public key is <code>~/.ssh/azure_itg_key.pub</code>; keep <code>~/.ssh/azure_itg_key</code> private and uncommitted. Do not add <code>terraform.tfvars</code>, state, or plan files to Git.</p>
+    </article>
+
+    <article>
+      <h2>4. Verify and coordinate</h2>
+      <pre><code># Run from terraform/ after apply
+VM_IP="$(terraform output -raw vm_public_ip)"
+ssh -i ~/.ssh/azure_itg_key azureuser@"$VM_IP" 'cloud-init status --wait'
+curl --fail --show-error "http://$VM_IP/"</code></pre>
+      <ul>
+        <li>Give Sanjay only the public IP through an approved private channel; coordinate deployment secret names with Fardeen and Neha.</li>
+        <li>Ask Sanjay to verify Apache/Nginx and the served page. Coordinate PR/deployment timing with Fardeen and report setup issues with command output, excluding secrets.</li>
+        <li>Once the VM is ready, Neha's workflow deploys approved application changes automatically after tests pass on a push to <code>main</code>; your Terraform work provisions the host but does not deploy each app release.</li>
+        <li>If provisioning is not approved or needed, skip Azure actions and use the local browser demo.</li>
+      </ul>
+      <p class="note"><strong>Destructive action:</strong> Do not run <code>terraform destroy</code> unless the team explicitly approves resource removal and you have verified the selected subscription and Terraform workspace.</p>
+    </article>
+
+    <article>
+      <h2>5. Git commands and defence</h2>
+      <pre><code># From repository root; use your agreed branch name
+git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git switch -c infra/azure-readiness
+
+# After reviewing Terraform changes
+cd terraform
+terraform fmt -check
+terraform validate
+cd ..
+git diff --check
+git status --short
+git add terraform/main.tf terraform/variables.tf terraform/outputs.tf
+git diff --cached --check
+git diff --cached
+git commit -m "infra: update Azure portal configuration"
+git push -u origin infra/azure-readiness</code></pre>
+      <p>Stage only files you changed. Never stage key material, <code>.tfstate</code>, <code>.tfplan</code>, <code>.tfvars</code>, or other local secrets.</p>
+      <p>In the defence, show the Terraform plan/output, explain Nginx :80 → Apache :8080 → static files, and state that Azure hosts files but does not store leave requests.</p>
+      <p><a href="Team.html">Return to the team guide</a></p>
+    </article>
+
+    <article id="complete-source">
+      <h2>Terraform source files</h2>
+      <p class="note">Use the current repository files <a href="../terraform/main.tf"><code>terraform/main.tf</code></a>, <a href="../terraform/variables.tf"><code>terraform/variables.tf</code></a>, and <a href="../terraform/outputs.tf"><code>terraform/outputs.tf</code></a> as authoritative. The expandable copies below are reference snapshots; verify against the repository before using any command or configuration.</p>
+      <details>
+        <summary><code>terraform/main.tf</code> — reference snapshot</summary>
+        <p>Ishwarya owns Azure resource definitions and VM provisioning.</p>
+        <pre><code>terraform {
+  required_version = &quot;&gt;= 1.5.0&quot;
+
+  required_providers {
+    azurerm = {
+      source  = &quot;hashicorp/azurerm&quot;
+      version = &quot;~&gt; 4.0&quot;
+    }
+  }
+}
+
+provider &quot;azurerm&quot; {
+  features {}
+}
+
+data &quot;azurerm_resource_group&quot; &quot;portal&quot; {
+  name = var.resource_group_name
+}
+
+resource &quot;azurerm_virtual_network&quot; &quot;portal&quot; {
+  name                = &quot;vnet-ittechgenie-devops-002&quot;
+  address_space       = [&quot;10.0.0.0/16&quot;]
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.portal.name
+  tags                = var.tags
+}
+
+resource &quot;azurerm_subnet&quot; &quot;portal&quot; {
+  name                 = &quot;snet-ittechgenie-devops-002&quot;
+  resource_group_name  = data.azurerm_resource_group.portal.name
+  virtual_network_name = azurerm_virtual_network.portal.name
+  address_prefixes     = [&quot;10.0.1.0/24&quot;]
+}
+
+resource &quot;azurerm_network_security_group&quot; &quot;portal&quot; {
+  name                = &quot;nsg-ittechgenie-devops-002&quot;
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.portal.name
+  tags                = var.tags
+
+  security_rule {
+    name                       = &quot;allow-http&quot;
+    priority                   = 100
+    direction                  = &quot;Inbound&quot;
+    access                     = &quot;Allow&quot;
+    protocol                   = &quot;Tcp&quot;
+    source_port_range          = &quot;*&quot;
+    destination_port_range     = &quot;80&quot;
+    source_address_prefix      = &quot;*&quot;
+    destination_address_prefix = &quot;*&quot;
+  }
+
+  security_rule {
+    name                       = &quot;allow-ssh&quot;
+    priority                   = 110
+    direction                  = &quot;Inbound&quot;
+    access                     = &quot;Allow&quot;
+    protocol                   = &quot;Tcp&quot;
+    source_port_range          = &quot;*&quot;
+    destination_port_range     = &quot;22&quot;
+    source_address_prefix      = var.ssh_source_address_prefix
+    destination_address_prefix = &quot;*&quot;
+  }
+}
+
+resource &quot;azurerm_public_ip&quot; &quot;portal&quot; {
+  name                = &quot;pip-ittechgenie-devops-002&quot;
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.portal.name
+  allocation_method   = &quot;Static&quot;
+  sku                 = &quot;Standard&quot;
+  tags                = var.tags
+}
+
+resource &quot;azurerm_network_interface&quot; &quot;portal&quot; {
+  name                = &quot;nic-ittechgenie-devops-002&quot;
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.portal.name
+  tags                = var.tags
+
+  ip_configuration {
+    name                          = &quot;internal&quot;
+    subnet_id                     = azurerm_subnet.portal.id
+    private_ip_address_allocation = &quot;Dynamic&quot;
+    public_ip_address_id          = azurerm_public_ip.portal.id
+  }
+}
+
+resource &quot;azurerm_network_interface_security_group_association&quot; &quot;portal&quot; {
+  network_interface_id      = azurerm_network_interface.portal.id
+  network_security_group_id = azurerm_network_security_group.portal.id
+}
+
+resource &quot;azurerm_linux_virtual_machine&quot; &quot;portal&quot; {
+  name                            = &quot;vm-ittechgenie-devops-002&quot;
+  computer_name                   = &quot;itg-leave-portal&quot;
+  resource_group_name             = data.azurerm_resource_group.portal.name
+  location                        = var.location
+  size                            = &quot;Standard_B1s&quot;
+  admin_username                  = var.admin_username
+  disable_password_authentication = true
+  network_interface_ids           = [azurerm_network_interface.portal.id]
+  custom_data                     = base64encode(file(&quot;${path.module}/setup.sh&quot;))
+  tags                            = var.tags
+
+  admin_ssh_key {
+    username   = var.admin_username
+    public_key = file(pathexpand(var.ssh_public_key_path))
+  }
+
+  os_disk {
+    caching              = &quot;ReadWrite&quot;
+    storage_account_type = &quot;Standard_LRS&quot;
+  }
+
+  source_image_reference {
+    publisher = &quot;Canonical&quot;
+    offer     = &quot;0001-com-ubuntu-server-jammy&quot;
+    sku       = &quot;22_04-lts&quot;
+    version   = &quot;latest&quot;
+  }
+}
+</code></pre>
+      </details>
+      <details>
+        <summary><code>terraform/variables.tf</code> — reference snapshot</summary>
+        <p>Ishwarya owns Terraform inputs, including region, SSH key path, and SSH CIDR variable.</p>
+        <pre><code>variable &quot;location&quot; {
+  description = &quot;Azure region for the leave portal infrastructure.&quot;
+  type        = string
+  default     = &quot;centralindia&quot;
+}
+
+        variable &quot;resource_group_name&quot; {
+          description = &quot;Name of the existing Azure resource group where portal resources will be deployed.&quot;
+          type        = string
+          default     = &quot;rg-ittechgenie-devops-002&quot;
+        }
+
+        variable &quot;admin_username&quot; {
+  description = &quot;Linux administrator account used by SSH and GitHub Actions.&quot;
+  type        = string
+  default     = &quot;azureuser&quot;
+}
+
+variable &quot;ssh_public_key_path&quot; {
+  description = &quot;Path to the public key for VM SSH authentication.&quot;
+  type        = string
+  default     = &quot;~/.ssh/azure_itg_key.pub&quot;
+}
+
+variable &quot;ssh_source_address_prefix&quot; {
+  description = &quot;Source CIDR allowed to SSH to the VM; set this to a trusted IP/32.&quot;
+  type        = string
+  default     = &quot;*&quot;
+}
+
+variable &quot;tags&quot; {
+  description = &quot;Common tags applied to Azure resources.&quot;
+  type        = map(string)
+  default = {
+    project     = &quot;ITG-DEVOPS-002&quot;
+    environment = &quot;dev&quot;
+    managed_by  = &quot;terraform&quot;
+  }
+}
+</code></pre>
+      </details>
+      <details>
+        <summary><code>terraform/outputs.tf</code> — reference snapshot</summary>
+        <p>Ishwarya owns the VM public IP output.</p>
+        <pre><code>output &quot;vm_public_ip&quot; {
+  description = &quot;Public IPv4 address of the ITTechGenie leave portal VM.&quot;
+  value       = azurerm_public_ip.portal.ip_address
+}
+</code></pre>
+      </details>
+    </article>
+    <!-- complete-source-appendix -->
+  </main>
+</body>
+</html>

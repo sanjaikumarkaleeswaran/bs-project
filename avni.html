@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Avni's implementation and demo guide for the ITTechGenie Employee Leave Management Portal.">
+  <title>Avni | Application Guide</title>
+  <style>
+    :root { --ink:#172b4d; --muted:#66758b; --line:#dfe6ef; --blue:#2468c9; --navy:#102a43; --canvas:#f3f6fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--canvas); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { padding:28px max(5vw,20px); background:var(--navy); color:#fff; }
+    header p { margin:6px 0 0; color:#d7e2ef; }
+    main { width:min(1000px,92%); margin:24px auto 60px; }
+    article { margin:16px 0; padding:clamp(18px,3vw,30px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3rem); }
+    h2 { margin:0 0 12px; color:var(--navy); font-size:1.45rem; }
+    h3 { margin:20px 0 6px; color:#234466; }
+    a { color:var(--blue); }
+    code { padding:2px 5px; border-radius:4px; background:#edf2f7; overflow-wrap:anywhere; }
+    pre { overflow:auto; padding:14px; border-radius:8px; background:#101b2a; color:#e7edf5; }
+    pre code { padding:0; background:none; color:inherit; }
+    li { margin:7px 0; }
+    .note { padding:12px; border-left:4px solid #e09b32; background:#fff7e9; }
+    @media print { body { background:#fff; } header { background:#fff; color:#111; padding:10px 0; } header p { color:#333; } main { width:100%; } article { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="Team.html">← Team guide</a></p>
+    <h1>Avni — Frontend Developer</h1>
+    <p>Own the portal's HTML page structure and responsive CSS styling.</p>
+  </header>
+  <main>
+    <article id="complete-git-workflow">
+      <h2>Complete v1.0 and v1.1 Git workflow</h2>
+      <p>Run every command from the repository root. <strong>Pull first, create one focused branch, validate, push, open a PR, wait for review and passing tests, merge from GitHub, then pull main again.</strong></p>
+      <h3>1. Start from the latest approved main branch</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin</code></pre>
+      <p>Do not continue if the worktree is dirty. Commit or safely move only your own changes first.</p>
+      <h3>2. Create your Avni branch</h3>
+      <pre><code># Use this for v1.0 frontend work
+git switch -c feature/frontend-v1
+
+# Use this instead for the v1.1 enhanced dashboard
+git switch -c feature/enhanced-dashboard</code></pre>
+      <h3>3. Edit, inspect, and validate</h3>
+      <pre><code># Edit only app/index.html and app/styles.css
+git diff --check
+git --no-pager diff -- app/index.html app/styles.css
+
+# Open app/index.html in the browser and check desktop/mobile.
+cd tests
+npm install
+npm test
+cd ..</code></pre>
+      <h3>4. Commit and push</h3>
+      <pre><code>git add app/index.html app/styles.css
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "ui: complete frontend v1.0 portal"
+# For v1.1, use: git commit -m "ui: add enhanced dashboard v1.1"
+git push -u origin HEAD</code></pre>
+      <h3>5. Open the pull request</h3>
+      <pre><code>gh auth status
+gh pr create --base main --head HEAD \
+  --title "UI: ITTechGenie portal frontend" \
+  --body "Updates app/index.html and app/styles.css for the frontend release. Includes responsive verification and coordinated DOM IDs."</code></pre>
+      <h3>6. Wait for Neha's Test check and team review</h3>
+      <pre><code>gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+      <ol>
+        <li>Do not merge while checks are pending or failing.</li>
+        <li>Request a review and respond to comments.</li>
+        <li>Push another commit to the same branch for corrections; <strong>do not open a duplicate PR</strong>.</li>
+      </ol>
+      <h3>7. Merge through GitHub, then sync locally</h3>
+      <pre><code># Fardeen or the approved merge owner merges after approval.
+# You may verify the merged PR with:
+gh pr view --web
+
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5
+git branch --show-current</code></pre>
+      <p><strong>Stop rule:</strong> never push directly to <code>main</code>, never force-push shared branches, and never merge until Neha's Test check passes and the required review is complete.</p>
+    </article>
+    <article id="v1-0-release-update">
+      <h2>v1.0 update: polished UI and leave balance</h2>
+      <p>Avni's v1.0 markup and styling must include the hidden <code>#manager-toggle</code>, its <code>#mode-indicator</code>, a compact <code>#leave-balance-panel</code>, and the required <code>#available-leaves</code>/<code>#used-leaves</code> fields.</p>
+      <ul>
+        <li>Keep the enterprise palette and fonts: <code>#0f172a</code>, <code>#2563eb</code>, <code>#f8fafc</code>, DM Sans, and Manrope.</li>
+        <li>Use crisp borders, tabular numerals, subtle KPI hover accents, 42px inputs, and table-row hover states.</li>
+        <li>Do not add a <code>#role-select</code> dropdown or any URL route. Keep all required form and table IDs unchanged.</li>
+        <li>Add the .is-invalid input border and keep the manager-mode full-width history panel styling synchronized with Fardeen.</li>
+      </ul>
+      <h3>v1.0 exact Git and PR instructions</h3>
+      <pre><code># 1. Start clean and sync the latest approved main branch
+git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+
+# 2. Create a frontend-only v1.0 branch
+git switch -c feature/frontend-v1
+
+# 3. Edit only app/index.html and app/styles.css
+# Implement the modern UI, leave-balance panel, hidden manager toggle,
+# responsive layout, validation border state, and required DOM IDs.
+git diff --check
+git --no-pager diff -- app/index.html app/styles.css
+
+# 4. Validate locally
+cd tests
+npm install
+npm test
+cd ..
+
+# 5. Commit only the frontend release files
+git add app/index.html app/styles.css
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "ui: complete frontend v1.0 portal"
+git push -u origin HEAD
+
+# 6. Open the v1.0 pull request
+gh auth status
+gh pr create --base main --head HEAD \
+  --title "UI: release ITTechGenie portal v1.0" \
+  --body "Adds the v1.0 enterprise frontend, leave-balance panel, hidden manager toggle, responsive layout, and required DOM contracts."
+
+# 7. Check review and CI status
+gh pr view --web
+gh pr checks
+gh pr status
+
+# 8. Merge only after approval and passing Test/required checks.
+# The approved merge owner performs the merge in GitHub.
+
+# 9. Synchronize the merged v1.0 release locally
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5
+git branch --show-current</code></pre>
+      <p class="note"><strong>Stop rule:</strong> do not push directly to <code>main</code>, do not merge failing/pending checks, and do not open a second PR if review changes require another commit.</p>
+    </article>
+    <article id="v1-1-release-update">
+      <h2>v1.1 update: enhanced dashboard</h2>
+      <p><strong>Planned release:</strong> the current app is v1.0. Implement and test this enhancement on <code>feature/enhanced-dashboard</code>; it is not available in the deployed app until the reviewed PR is merged and deployed.</p>
+      <pre><code>&lt;section class="dashboard-action" aria-label="Leave history export"&gt;
+  &lt;button type="button" id="export-leaves" class="secondary-button"&gt;
+    Export visible leave history
+  &lt;/button&gt;
+&lt;/section&gt;</code></pre>
+      <pre><code>.secondary-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 700;
+}
+.secondary-button:hover {
+  border-color: #93b4f5;
+  background: #f8fafc;
+}</code></pre>
+      <ol>
+        <li>Keep <code>#leave-form</code>, <code>#leave-list</code>, all summary counters, balance IDs, status filter, and the hidden manager toggle unchanged.</li>
+        <li>Do not add routes, pages, external APIs, or a second role dropdown.</li>
+        <li>Use the existing 1050px, 760px, and 420px responsive breakpoints.</li>
+        <li>Add the enhancement markup with Fardeen, then let Neha add and run regression tests.</li>
+      </ol>
+      <h3>v1.1 exact Git and PR instructions</h3>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git status --short --branch
+git switch -c feature/enhanced-dashboard
+
+# Implement the dashboard enhancement in app/index.html and app/styles.css.
+# Add only dashboard/export/control markup and matching styles.
+git diff --check
+git --no-pager diff -- app/index.html app/styles.css
+
+cd tests
+npm install
+npm test
+cd ..
+
+git add app/index.html app/styles.css
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "ui: add enhanced leave dashboard v1.1"
+git push -u origin HEAD
+
+gh pr create --base main --head feature/enhanced-dashboard \
+  --title "UI: enhanced leave dashboard v1.1" \
+  --body "Updates dashboard markup/styles while preserving v1.0 DOM contracts and responsive behavior."
+
+gh pr view --web
+gh pr checks
+gh pr status
+
+# After approval and passing required checks, the approved merge owner
+# merges this PR through GitHub. Do not push directly to main.
+
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5
+git branch --show-current</code></pre>
+      <p>For corrections after review, stay on <code>feature/enhanced-dashboard</code>, edit, test, commit, and push another commit to the same branch. Do not create a duplicate v1.1 PR.</p>
+    </article>
+    <article>
+      <h2>1. Your responsibility</h2>
+      <p>Build and maintain the user-facing page structure and visual design. You share application development with Fardeen: you own HTML/CSS, while Fardeen owns JavaScript behavior. Agree all element IDs and form names together; Neha adds or updates regression tests.</p>
+      <h3>Files you own</h3>
+      <ul>
+        <li><code>app/index.html</code> — form, summary cards, hidden manager toggle, balance panel, filter, and history table.</li>
+        <li><code>app/styles.css</code> — visual design, responsive layout, and mobile breakpoints.</li>
+      </ul>
+      <h3>Interface contract with Fardeen</h3>
+      <p>Keep the IDs used by Fardeen's script and Neha's tests: <code>#leave-form</code>, <code>#request-panel</code>, <code>#manager-toggle</code>, <code>#mode-indicator</code>, <code>#leave-balance-panel</code>, <code>#available-leaves</code>, <code>#used-leaves</code>, <code>#status-filter</code>, <code>#leave-list</code>, <code>#feedback</code>, <code>#count-total</code>, <code>#count-pending</code>, <code>#count-approved</code>, and <code>#count-rejected</code>. If one must change, update the script and tests in the same reviewed feature.</p>
+    </article>
+
+    <article>
+      <h2>Your timing and AI prompt</h2>
+      <ol>
+        <li><strong>Day 0:</strong> Wait for Fardeen's repository/branch setup; confirm the DOM contract with Fardeen and requirements with Neha.</li>
+        <li><strong>Day 1:</strong> Create <code>feature/frontend-portal</code>, implement your HTML/CSS, check desktop/mobile layouts, commit and push your feature branch. This is your first code push; do not push directly to <code>main</code>.</li>
+        <li><strong>Day 1–2:</strong> Open a PR to <code>main</code>, respond to review, and ask Neha to confirm tests. Deployment happens only after a reviewed merge to <code>main</code>, passing tests, and VM readiness.</li>
+        <li><strong>Day 3 / v1.1:</strong> Add the agreed summary-dashboard UI and coordinate any DOM/behavior changes with Fardeen; verify the deployed version with Sanjay after merge.</li>
+      </ol>
+      <p><strong>Prompt template (use only if helpful):</strong></p>
+      <pre><code>Work only on app/index.html and app/styles.css. Build an accessible, responsive leave form and dashboard for the required employee fields. Preserve existing DOM IDs and form names used by app/app.js and tests. Do not add backend, storage, or JavaScript behavior. Explain the changes and give desktop/mobile verification steps.</code></pre>
+      <p class="note">This is a reusable prompt template, not proof it was used. Save the real prompt and review notes only if you actually use AI assistance.</p>
+    </article>
+
+    <article>
+      <h2>2. What website code you write</h2>
+      <p>You own the page structure and styles, not request processing. These examples show the project patterns; edit the real source files instead of copying changes into this guide.</p>
+      <h3><code>app/index.html</code> — page controls</h3>
+      <pre><code>&lt;form id="leave-form" novalidate&gt;
+  &lt;label class="field"&gt;
+    &lt;span&gt;Employee name&lt;/span&gt;
+    &lt;input name="employeeName" type="text" required&gt;
+  &lt;/label&gt;
+  &lt;button type="submit"&gt;Submit leave request&lt;/button&gt;
+&lt;/form&gt;
+&lt;tbody id="leave-list"&gt;&lt;/tbody&gt;</code></pre>
+      <p>Keep the form IDs and <code>name</code> attributes in sync with <code>app/app.js</code> and <code>tests/app.test.js</code>.</p>
+      <h3><code>app/styles.css</code> — responsive behavior</h3>
+      <pre><code>@media (max-width: 760px) {
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content-grid { grid-template-columns: 1fr; }
+}</code></pre>
+      <p>Fardeen owns <code>app/app.js</code> and the behavior behind these controls. Coordinate with him before changing a form field, element ID, summary counter, or table structure.</p>
+      <p>For OpenAI-assisted development evidence, keep the genuine prompts you used, the generated suggestion you reviewed, what you changed, and the final human-verified result. Do not invent prompts or present unreviewed output as finished work.</p>
+    </article>
+
+    <article>
+      <h2>3. Implementation steps</h2>
+      <ol>
+        <li>Start at the repository root and check your branch and worktree. Do not overwrite another person's changes.</li>
+        <li>Read the existing HTML, CSS, JavaScript, and tests. Agree with Fardeen on the fields/IDs and with Neha on expected test outcomes.</li>
+        <li>For v1.1, implement the visible enhanced summary/dashboard layout in the HTML/CSS and coordinate any required behavior with Fardeen.</li>
+        <li>Edit only <code>app/index.html</code> and <code>app/styles.css</code> for your assigned work. Ask Fardeen to implement behavior changes in <code>app/app.js</code>.</li>
+        <li>Preserve required form fields and stable IDs. Do not claim that markup alone validates or stores a request; those behaviors are implemented in Fardeen's script.</li>
+        <li>Open <code>app/index.html</code> in a browser. Check layout at desktop and mobile widths, label association, form readability, and visible status/table design.</li>
+        <li>Run the test suite, review your diff, then commit and push only your owned files.</li>
+      </ol>
+      <p class="note"><strong>Data limitation:</strong> leave requests are stored in browser localStorage by the JavaScript, not on a shared server. The hidden <code>#manager-toggle</code> is only a demo view switcher, not login or authorization. Use fake sample data only.</p>
+    </article>
+
+    <article>
+      <h2>4. Git commands</h2>
+      <p>Run from the repository root. Replace the sample branch name with the branch agreed by the team. If you already have an assigned shared branch, use it instead of creating another.</p>
+      <pre><code>git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git switch -c feature/frontend-portal
+
+# Make and review your changes before staging.
+git diff --check
+git status --short
+git add app/index.html app/styles.css
+git diff --cached --check
+git diff --cached
+git commit -m "ui: improve leave portal"
+git push -u origin feature/frontend-portal</code></pre>
+      <p>Only add files you changed and own. Do not stage credentials, Terraform state, plan files, or another member's changes. If a filename does not exist in your change, omit it from <code>git add</code>.</p>
+      <p class="note"><strong>After you push:</strong> GitHub Actions automatically runs tests for your feature-branch push. Open a PR targeting <code>main</code> and wait for the test check and review approval; the PR does not deploy. Fardeen manages the PR/review/merge process, and Neha owns the test and workflow code. After an approved merge, the main-branch push runs tests again and a passing run can trigger automatic Azure deployment; Sanjay verifies the release on the VM.</p>
+    </article>
+
+    <article>
+      <h2>5. Verify and present</h2>
+      <ol>
+        <li>Ask Fardeen to confirm existing JavaScript IDs still match your markup; ask Neha to run <code>npm test</code> from <code>tests/</code>.</li>
+        <li>In GitHub, show your feature branch and PR and explain that merge to <code>main</code> (not a local copy) is what can trigger the gated deployment after tests pass.</li>
+        <li>Show the employee form, dashboard cards, leave-history table, labels, and responsive layout.</li>
+        <li>Hand the browser interaction demo to Fardeen, who explains submission, storage, and manager actions.</li>
+        <li>Show the relevant source path rather than reading a code excerpt from a slide.</li>
+      </ol>
+      <p><strong>Hand-off:</strong> “I built the page structure and responsive styles. Fardeen will explain the JavaScript that validates, saves, and updates leave requests.”</p>
+      <p><a href="Team.html">Return to the team guide</a></p>
+    </article>
+
+    <article id="complete-source">
+      <h2>Frontend source files and historical snapshots</h2>
+      <p class="note"><strong>Current v1.0 source:</strong> use <a href="index.html"><code>app/index.html</code></a> and <a href="styles.css"><code>app/styles.css</code></a> in the repository as authoritative. The collapsed appendix below is an older snapshot, not the current v1.0 markup or CSS. It contains the retired role selector; do not copy it into the app. The current UI uses <code>#manager-toggle</code>, <code>#mode-indicator</code>, <code>#leave-balance-panel</code>, <code>#available-leaves</code>, and <code>#used-leaves</code>.</p>
+      <p>v1.1 dashboard markup below is a proposal only. The repository source remains the source of truth until the enhancement is implemented, covered by tests, reviewed, and merged.</p>
+      <details>
+        <summary><code>app/index.html</code> — historical snapshot; do not copy</summary>
+        <p>Avni owns the page markup, form controls, summaries, history table, and DOM IDs shared with Fardeen.</p>
+        <pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+  &lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;meta name=&quot;theme-color&quot; content=&quot;#102a43&quot;&gt;
+    &lt;meta name=&quot;description&quot; content=&quot;ITTechGenie employee leave management portal&quot;&gt;
+    &lt;title&gt;Leave Management | ITTechGenie&lt;/title&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;styles.css&quot;&gt;
+    &lt;script src=&quot;app.js&quot; defer&gt;&lt;/script&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;header class=&quot;topbar&quot;&gt;
+      &lt;a class=&quot;brand&quot; href=&quot;#&quot; aria-label=&quot;ITTechGenie home&quot;&gt;
+        &lt;span class=&quot;brand-mark&quot; aria-hidden=&quot;true&quot;&gt;IT&lt;/span&gt;
+        &lt;span class=&quot;brand-copy&quot;&gt;&lt;strong&gt;ITTechGenie&lt;/strong&gt;&lt;small&gt;PEOPLE OPERATIONS&lt;/small&gt;&lt;/span&gt;
+      &lt;/a&gt;
+      &lt;div class=&quot;topbar-right&quot;&gt;
+        &lt;span class=&quot;release-tag&quot;&gt;LEAVE PORTAL &lt;span&gt;v1.0&lt;/span&gt;&lt;/span&gt;
+        &lt;label class=&quot;role-control&quot; for=&quot;role-select&quot;&gt;
+          &lt;span&gt;Viewing as&lt;/span&gt;
+          &lt;select id=&quot;role-select&quot; aria-label=&quot;Switch portal view&quot;&gt;
+            &lt;option value=&quot;employee&quot;&gt;Employee&lt;/option&gt;
+            &lt;option value=&quot;manager&quot;&gt;Manager&lt;/option&gt;
+          &lt;/select&gt;
+        &lt;/label&gt;
+      &lt;/div&gt;
+    &lt;/header&gt;
+
+    &lt;main class=&quot;page-shell&quot;&gt;
+      &lt;section class=&quot;welcome-row&quot;&gt;
+        &lt;div&gt;
+          &lt;p class=&quot;eyebrow&quot;&gt;PEOPLE OPERATIONS / LEAVE&lt;/p&gt;
+          &lt;h1 id=&quot;page-title&quot;&gt;Leave management&lt;/h1&gt;
+          &lt;p class=&quot;intro&quot; id=&quot;page-intro&quot;&gt;Plan time away and keep track of your requests.&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;welcome-badge&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;✦&lt;/span&gt; A better way to take time off&lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;summary-grid&quot; aria-label=&quot;Leave request summary&quot;&gt;
+        &lt;article class=&quot;summary-card total-card&quot;&gt;
+          &lt;span class=&quot;summary-icon&quot; aria-hidden=&quot;true&quot;&gt;▤&lt;/span&gt;
+          &lt;div&gt;&lt;p&gt;Total requests&lt;/p&gt;&lt;strong id=&quot;count-total&quot;&gt;0&lt;/strong&gt;&lt;small&gt;All requests&lt;/small&gt;&lt;/div&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;summary-card&quot;&gt;
+          &lt;span class=&quot;summary-icon pending-icon&quot; aria-hidden=&quot;true&quot;&gt;◷&lt;/span&gt;
+          &lt;div&gt;&lt;p&gt;Pending&lt;/p&gt;&lt;strong id=&quot;count-pending&quot;&gt;0&lt;/strong&gt;&lt;small&gt;Awaiting review&lt;/small&gt;&lt;/div&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;summary-card&quot;&gt;
+          &lt;span class=&quot;summary-icon approved-icon&quot; aria-hidden=&quot;true&quot;&gt;✓&lt;/span&gt;
+          &lt;div&gt;&lt;p&gt;Approved&lt;/p&gt;&lt;strong id=&quot;count-approved&quot;&gt;0&lt;/strong&gt;&lt;small&gt;Good to go&lt;/small&gt;&lt;/div&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;summary-card&quot;&gt;
+          &lt;span class=&quot;summary-icon rejected-icon&quot; aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;
+          &lt;div&gt;&lt;p&gt;Rejected&lt;/p&gt;&lt;strong id=&quot;count-rejected&quot;&gt;0&lt;/strong&gt;&lt;small&gt;Not approved&lt;/small&gt;&lt;/div&gt;
+        &lt;/article&gt;
+      &lt;/section&gt;
+
+      &lt;div id=&quot;feedback&quot; class=&quot;feedback&quot; role=&quot;alert&quot; aria-live=&quot;polite&quot; hidden&gt;&lt;/div&gt;
+
+      &lt;section class=&quot;content-grid&quot;&gt;
+        &lt;section class=&quot;panel form-panel&quot; id=&quot;request-panel&quot; aria-labelledby=&quot;form-heading&quot;&gt;
+          &lt;div class=&quot;panel-heading&quot;&gt;
+            &lt;div&gt;
+              &lt;p class=&quot;eyebrow&quot;&gt;NEW REQUEST&lt;/p&gt;
+              &lt;h2 id=&quot;form-heading&quot;&gt;Request time off&lt;/h2&gt;
+            &lt;/div&gt;
+            &lt;span class=&quot;heading-mark&quot; aria-hidden=&quot;true&quot;&gt;＋&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;form id=&quot;leave-form&quot; novalidate&gt;
+            &lt;div class=&quot;field-grid&quot;&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;Employee name &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;input id=&quot;employee-name&quot; name=&quot;employeeName&quot; type=&quot;text&quot; autocomplete=&quot;name&quot; placeholder=&quot;e.g. Jamie Morgan&quot; required&gt;
+              &lt;/label&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;Employee ID &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;input id=&quot;employee-id&quot; name=&quot;employeeId&quot; type=&quot;text&quot; placeholder=&quot;e.g. ITG-1042&quot; required&gt;
+              &lt;/label&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;Department &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;select id=&quot;department&quot; name=&quot;department&quot; required&gt;
+                  &lt;option value=&quot;&quot;&gt;Select department&lt;/option&gt;
+                  &lt;option&gt;Development&lt;/option&gt;
+                  &lt;option&gt;Testing&lt;/option&gt;
+                  &lt;option&gt;Training&lt;/option&gt;
+                  &lt;option&gt;Administration&lt;/option&gt;
+                &lt;/select&gt;
+              &lt;/label&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;Leave type &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;select id=&quot;leave-type&quot; name=&quot;leaveType&quot; required&gt;
+                  &lt;option value=&quot;&quot;&gt;Select leave type&lt;/option&gt;
+                  &lt;option&gt;Casual Leave&lt;/option&gt;
+                  &lt;option&gt;Sick Leave&lt;/option&gt;
+                  &lt;option&gt;Earned Leave&lt;/option&gt;
+                &lt;/select&gt;
+              &lt;/label&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;Start date &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;input id=&quot;start-date&quot; name=&quot;startDate&quot; type=&quot;date&quot; required&gt;
+              &lt;/label&gt;
+              &lt;label class=&quot;field&quot;&gt;
+                &lt;span&gt;End date &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+                &lt;input id=&quot;end-date&quot; name=&quot;endDate&quot; type=&quot;date&quot; required&gt;
+              &lt;/label&gt;
+            &lt;/div&gt;
+            &lt;label class=&quot;field reason-field&quot;&gt;
+              &lt;span&gt;Reason &lt;b aria-hidden=&quot;true&quot;&gt;*&lt;/b&gt;&lt;/span&gt;
+              &lt;textarea id=&quot;reason&quot; name=&quot;reason&quot; rows=&quot;3&quot; placeholder=&quot;Add a short note for your manager&quot; required&gt;&lt;/textarea&gt;
+            &lt;/label&gt;
+            &lt;p class=&quot;form-note&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;ⓘ&lt;/span&gt; Your request will be sent to your manager for review.&lt;/p&gt;
+            &lt;button class=&quot;button button-primary submit-button&quot; type=&quot;submit&quot;&gt;Submit leave request &lt;span aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;&lt;/button&gt;
+          &lt;/form&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;panel history-panel&quot; aria-labelledby=&quot;history-heading&quot;&gt;
+          &lt;div class=&quot;panel-heading history-heading&quot;&gt;
+            &lt;div&gt;
+              &lt;p class=&quot;eyebrow&quot;&gt;YOUR TIME AWAY&lt;/p&gt;
+              &lt;h2 id=&quot;history-heading&quot;&gt;Leave history&lt;/h2&gt;
+            &lt;/div&gt;
+            &lt;label class=&quot;filter-control&quot; for=&quot;status-filter&quot;&gt;
+              &lt;span class=&quot;sr-only&quot;&gt;Filter requests by status&lt;/span&gt;
+              &lt;select id=&quot;status-filter&quot;&gt;
+                &lt;option value=&quot;All&quot;&gt;All statuses&lt;/option&gt;
+                &lt;option value=&quot;Pending&quot;&gt;Pending&lt;/option&gt;
+                &lt;option value=&quot;Approved&quot;&gt;Approved&lt;/option&gt;
+                &lt;option value=&quot;Rejected&quot;&gt;Rejected&lt;/option&gt;
+              &lt;/select&gt;
+            &lt;/label&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;table-wrap&quot;&gt;
+            &lt;table&gt;
+              &lt;thead&gt;
+                &lt;tr&gt;
+                  &lt;th scope=&quot;col&quot;&gt;Request&lt;/th&gt;
+                  &lt;th scope=&quot;col&quot;&gt;Leave details&lt;/th&gt;
+                  &lt;th scope=&quot;col&quot;&gt;Dates&lt;/th&gt;
+                  &lt;th scope=&quot;col&quot;&gt;Status&lt;/th&gt;
+                  &lt;th scope=&quot;col&quot;&gt;&lt;span class=&quot;sr-only&quot;&gt;Actions&lt;/span&gt;&lt;/th&gt;
+                &lt;/tr&gt;
+              &lt;/thead&gt;
+              &lt;tbody id=&quot;leave-list&quot;&gt;&lt;/tbody&gt;
+            &lt;/table&gt;
+            &lt;div id=&quot;empty-state&quot; class=&quot;empty-state&quot;&gt;
+              &lt;span aria-hidden=&quot;true&quot;&gt;◌&lt;/span&gt;
+              &lt;strong&gt;No leave requests yet&lt;/strong&gt;
+              &lt;p&gt;Your requests will appear here once submitted.&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/section&gt;
+      &lt;/section&gt;
+      &lt;footer class=&quot;page-footer&quot;&gt;&lt;span&gt;ITTechGenie People Operations&lt;/span&gt;&lt;span&gt;Leave Portal &lt;span aria-hidden=&quot;true&quot;&gt;·&lt;/span&gt; v1.0&lt;/span&gt;&lt;/footer&gt;
+    &lt;/main&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+      </details>
+      <details>
+        <summary><code>app/styles.css</code> — historical snapshot; do not copy</summary>
+        <p>Avni owns colors, layout, component styling, and responsive breakpoints.</p>
+        <pre><code>@import url(&quot;https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap&quot;);
+
+:root {
+  color-scheme: light;
+  --ink: #172b4d;
+  --muted: #718096;
+  --line: #e6ebf1;
+  --canvas: #f5f7fa;
+  --blue: #2874e8;
+  --navy: #102a43;
+  --green: #138a68;
+  --red: #c44553;
+  font-family: &quot;DM Sans&quot;, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; }
+button, select { cursor: pointer; }
+
+.topbar {
+  height: 76px;
+  padding: 0 max(5.5vw, 24px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+.brand-mark {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, #3888f5, #2256b9);
+  border-radius: 12px;
+  font: 800 15px &quot;Manrope&quot;, sans-serif;
+  letter-spacing: -1px;
+}
+.brand-copy { display: flex; flex-direction: column; gap: 2px; }
+.brand-copy strong { font: 800 15px &quot;Manrope&quot;, sans-serif; letter-spacing: -.5px; }
+.brand-copy small { color: #8794a7; font-size: 9px; font-weight: 700; letter-spacing: 1.3px; }
+.topbar-right { display: flex; align-items: center; gap: 30px; }
+.release-tag { color: #8190a4; font-size: 10px; font-weight: 700; letter-spacing: .9px; }
+.release-tag span { margin-left: 5px; color: #4b78b9; }
+.role-control { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.role-control select, .filter-control select {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  padding: 9px 30px 9px 11px;
+  outline: none;
+}
+
+.page-shell { width: min(1320px, 89%); margin: 45px auto 0; }
+.welcome-row { display: flex; justify-content: space-between; align-items: end; margin-bottom: 27px; }
+.eyebrow { margin: 0 0 8px; color: #7d8ba0; font-size: 10px; font-weight: 700; letter-spacing: 1.1px; }
+h1, h2 { margin: 0; font-family: &quot;Manrope&quot;, sans-serif; }
+h1 { color: var(--navy); font-size: clamp(26px, 3vw, 34px); letter-spacing: -1.2px; }
+.intro { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+.welcome-badge { margin-bottom: 3px; color: #75849a; font-size: 11px; }
+.welcome-badge span { margin-right: 5px; color: #e8a742; font-size: 15px; }
+
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px; }
+.summary-card {
+  min-height: 116px;
+  padding: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 11px;
+  box-shadow: 0 3px 12px rgb(26 47 74 / 3%);
+}
+.summary-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; background: #edf4ff; color: #3479dc; font-size: 19px; }
+.pending-icon { background: #fff5e6; color: #d48d1e; }
+.approved-icon { background: #e7f7f1; color: #168a68; }
+.rejected-icon { background: #fff0f1; color: #c44553; }
+.summary-card p { margin: 0 0 5px; color: #748197; font-size: 11px; font-weight: 600; }
+.summary-card strong { display: block; color: var(--navy); font: 800 25px &quot;Manrope&quot;, sans-serif; line-height: 1.1; }
+.summary-card small { display: block; margin-top: 5px; color: #a0aaba; font-size: 10px; }
+
+.content-grid { display: grid; grid-template-columns: minmax(305px, .82fr) minmax(0, 1.65fr); align-items: start; gap: 18px; }
+.panel { overflow: hidden; background: #fff; border: 1px solid #edf0f4; border-radius: 11px; box-shadow: 0 3px 12px rgb(26 47 74 / 3%); }
+.form-panel { padding: 24px; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.panel-heading .eyebrow { margin-bottom: 5px; font-size: 9px; }
+h2 { color: var(--navy); font-size: 18px; letter-spacing: -.45px; }
+.heading-mark { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 9px; background: #edf4ff; color: var(--blue); font-size: 20px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.field { display: flex; flex-direction: column; gap: 7px; color: #526179; font-size: 11px; font-weight: 600; }
+.field span b { color: #d85d6a; font-weight: 600; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  color: #283d5b;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 6px;
+  outline: none;
+  font-size: 11px;
+  font-weight: 400;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input, .field select { height: 39px; }
+.field textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+.field input:focus, .field select:focus, .field textarea:focus, .role-control select:focus, .filter-control select:focus { border-color: #80aff7; box-shadow: 0 0 0 3px rgb(40 116 232 / 10%); }
+.field input::placeholder, .field textarea::placeholder { color: #a5afbe; }
+.reason-field { margin-top: 15px; }
+.form-note { margin: 13px 0 16px; color: #8a97a9; font-size: 10px; }
+.form-note span { margin-right: 4px; color: #5f91d4; }
+.button { border: 0; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.button-primary { padding: 12px 15px; color: #fff; background: var(--blue); box-shadow: 0 3px 8px rgb(40 116 232 / 20%); }
+.button-primary:hover { background: #1763d1; }
+.button-primary span { padding-left: 10px; font-size: 16px; }
+.submit-button { width: 100%; }
+
+.history-panel { min-width: 0; }
+.history-heading { padding: 23px 24px 18px; margin: 0; }
+.filter-control select { padding: 8px 26px 8px 10px; color: #637189; font-size: 10px; }
+.table-wrap { min-height: 290px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+thead { background: #f8fafc; }
+th { padding: 11px 12px; color: #8491a4; font-size: 9px; font-weight: 700; letter-spacing: .4px; white-space: nowrap; }
+th:first-child, td:first-child { padding-left: 24px; }
+th:last-child, td:last-child { padding-right: 20px; }
+td { padding: 14px 12px; color: #65738a; border-top: 1px solid #f0f2f5; font-size: 10px; vertical-align: middle; }
+.request-id { display: block; color: #2a4263; font-weight: 700; white-space: nowrap; }
+.employee-meta, .date-meta { display: block; margin-top: 4px; color: #9aa5b4; font-size: 9px; white-space: nowrap; }
+.leave-name { color: #354a68; font-weight: 600; }
+.status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.status-pill::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: &quot;&quot;; }
+.status-pending { color: #b8790f; background: #fff6e8; }
+.status-approved { color: #148161; background: #eaf8f3; }
+.status-rejected { color: #bd4a56; background: #fff0f1; }
+.action-cell { white-space: nowrap; }
+.action-button { padding: 6px 8px; border: 1px solid #dfe7f0; border-radius: 5px; background: #fff; color: #596a81; font-size: 9px; font-weight: 700; }
+.action-button:hover { border-color: #91b6ea; color: #236bc8; }
+.action-button.reject:hover { border-color: #edb6bc; color: #bd4a56; }
+.empty-state { min-height: 228px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #8290a3; text-align: center; }
+.empty-state[hidden] { display: none; }
+.empty-state &gt; span { margin-bottom: 10px; color: #a9bfdc; font-size: 26px; }
+.empty-state strong { color: #4c607a; font-size: 12px; }
+.empty-state p { margin: 6px 0 0; font-size: 10px; }
+.feedback { margin: 0 0 17px; padding: 12px 14px; border: 1px solid #f1c7cb; border-radius: 7px; background: #fff5f5; color: #a83e49; font-size: 12px; }
+.feedback[hidden] { display: none; }
+.feedback.success { border-color: #b9e3d3; background: #f0fbf6; color: #147253; }
+.page-footer { display: flex; justify-content: space-between; padding: 22px 2px 30px; color: #9ba6b5; font-size: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 1050px) {
+  .page-shell { width: 92%; }
+  .content-grid { grid-template-columns: minmax(275px, .8fr) minmax(0, 1.4fr); gap: 13px; }
+  .form-panel { padding: 19px; }
+  .history-heading { padding: 20px 19px 16px; }
+  th, td { padding-right: 8px; padding-left: 8px; }
+  th:first-child, td:first-child { padding-left: 15px; }
+}
+
+@media (max-width: 760px) {
+  .topbar { height: 68px; padding: 0 20px; }
+  .topbar-right { gap: 14px; }
+  .release-tag { display: none; }
+  .role-control { gap: 6px; }
+  .role-control &gt; span { display: none; }
+  .page-shell { width: min(620px, calc(100% - 32px)); margin-top: 30px; }
+  .welcome-row { align-items: flex-start; }
+  .welcome-badge { display: none; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .summary-card { min-height: 100px; padding: 15px; gap: 10px; }
+  .content-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .brand-copy strong { font-size: 13px; }
+  .brand-mark { width: 35px; height: 35px; }
+  .page-shell { width: calc(100% - 24px); margin-top: 24px; }
+  .form-panel { padding: 17px 14px; }
+  .field-grid { gap: 12px 8px; }
+  .field { font-size: 10px; }
+  .field input, .field select { padding-right: 6px; padding-left: 8px; font-size: 10px; }
+  .history-heading { padding-right: 14px; padding-left: 14px; }
+  .page-footer { gap: 10px; font-size: 9px; }
+}
+</code></pre>
+      </details>
+    </article>
+    <!-- complete-source-appendix -->
+  </main>
+</body>
+</html>

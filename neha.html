@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Neha's QA and CI/CD guide for the ITTechGenie Employee Leave Management Portal.">
+  <title>Neha | QA &amp; CI/CD Guide</title>
+  <style>
+    :root { --ink:#172b4d; --muted:#66758b; --line:#dfe6ef; --blue:#2468c9; --navy:#102a43; --canvas:#f3f6fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--canvas); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { padding:28px max(5vw,20px); background:var(--navy); color:#fff; }
+    header p { margin:6px 0 0; color:#d7e2ef; }
+    main { width:min(1000px,92%); margin:24px auto 60px; }
+    article { margin:16px 0; padding:clamp(18px,3vw,30px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3rem); }
+    h2 { margin:0 0 12px; color:var(--navy); font-size:1.45rem; }
+    h3 { margin:20px 0 6px; color:#234466; }
+    a { color:var(--blue); }
+    code { padding:2px 5px; border-radius:4px; background:#edf2f7; overflow-wrap:anywhere; }
+    pre { overflow:auto; padding:14px; border-radius:8px; background:#101b2a; color:#e7edf5; }
+    pre code { padding:0; background:none; color:inherit; }
+    li { margin:7px 0; }
+    .note { padding:12px; border-left:4px solid #e09b32; background:#fff7e9; }
+    @media print { body { background:#fff; } header { background:#fff; color:#111; padding:10px 0; } header p { color:#333; } main { width:100%; } article { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="Team.html">← Team guide</a></p>
+    <h1>Neha — QA &amp; CI/CD Engineer</h1>
+    <p>Own test quality, regression evidence, and the automated test/deployment gate.</p>
+  </header>
+  <main>
+    <article id="complete-git-workflow">
+      <h2>Complete v1.0 and v1.1 test and CI Git workflow</h2>
+      <p>Pull <code>main</code> first, work on a test or CI branch, run Jest locally, push, open a PR, prove the failure gate safely, wait for review, then merge only passing work through GitHub.</p>
+      <h3>1. Sync the repository</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin</code></pre>
+      <h3>2. Create your test or workflow branch</h3>
+      <pre><code># v1.0/v1.1 regression coverage
+git switch -c test/leave-portal-regression
+
+# CI/CD workflow changes
+git switch -c ci/test-and-deploy</code></pre>
+      <h3>3. Run the local test gate</h3>
+      <pre><code>cd tests
+npm install
+npm test
+cd ..
+git diff --check
+git --no-pager diff -- tests/app.test.js .github/workflows/deploy.yml</code></pre>
+      <h3>4. Commit and push</h3>
+      <pre><code>git add tests/app.test.js tests/package.json .github/workflows/deploy.yml
+git diff --cached --check
+git commit -m "test: complete v1.0 and v1.1 coverage"
+git push -u origin HEAD</code></pre>
+      <h3>5. Open and verify the PR</h3>
+      <pre><code>gh pr create --base main --head HEAD \
+  --title "QA: portal regression and CI/CD coverage" \
+  --body "Adds Jest coverage and verifies the Test gate and main-only Deploy condition."
+
+gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+      <h3>6. Safe failure demonstration</h3>
+      <pre><code># Use a temporary branch, never main:
+git switch -c demo/intentional-test-failure
+# Add one clearly incorrect temporary assertion.
+cd tests
+npm test
+cd ..
+git add tests/app.test.js
+git commit -m "test: demonstrate intentional CI failure"
+git push -u origin demo/intentional-test-failure
+gh pr create --base main --head demo/intentional-test-failure \
+  --title "Demo: failing test blocks deployment" \
+  --body "Intentional temporary assertion; do not merge."</code></pre>
+      <p>Close and delete the demo PR/branch after capturing evidence. Restore the passing test on the real branch and rerun <code>npm test</code>.</p>
+      <h3>7. Merge passing work and sync</h3>
+      <pre><code># Fardeen or the approved merge owner merges after review and passing checks.
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5</code></pre>
+      <p><strong>Stop rule:</strong> Deploy must remain dependent on Test and restricted to successful pushes to <code>main</code>. Never expose Actions secret values.</p>
+    </article>
+    <article id="v1-0-release-update">
+      <h2>v1.0 update: balance and cancellation regression coverage</h2>
+      <ul>
+        <li>Keep every existing unit and DOM test passing and switch role tests to <code>#manager-toggle</code>.</li>
+        <li>Add tests for the <code>ITG-LV-[A-Z0-9]+-[A-Z0-9]{5}</code> ID format.</li>
+        <li>Test 24-day balance deduction for Pending/Approved requests and restoration after employee cancellation.</li>
+        <li>Test invalid date ranges, employee ID format, and requests exceeding available days.</li>
+        <li>Verify <code>#request-panel</code> restores and <code>.manager-mode</code> clears after the toggle is clicked again.</li>
+      </ul>
+      <h3>v1.0 test branch and PR commands</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git switch -c test/leave-portal-regression
+
+cd tests
+npm install
+npm test
+cd ..
+
+git diff --check
+git add tests/app.test.js
+git diff --cached --check
+git commit -m "test: cover v1.0 leave portal"
+git push -u origin HEAD
+gh pr create --base main --head HEAD \
+  --title "Test: v1.0 leave portal regression coverage" \
+  --body "Covers validation, request IDs, persistence, balance, cancellation, and manager actions."
+gh pr view --web
+gh pr checks
+# Do not merge until the test job passes and review is complete.
+git switch main
+git pull --ff-only origin main</code></pre>
+    </article>
+    <article id="v1-1-release-update">
+      <h2>v1.1 update: enhanced dashboard test coverage and release gate</h2>
+      <p><strong>Planned release:</strong> v1.1 tests should be added alongside the not-yet-merged dashboard enhancement. Keep current v1.0 tests intact; do not treat the sample assertion below as coverage of an export implementation.</p>
+      <pre><code>test("enhanced dashboard keeps the visible status filter", () =&gt; {
+  installAppDom();
+  document.getElementById("status-filter").value = "Pending";
+  document.getElementById("status-filter").dispatchEvent(
+    new Event("change")
+  );
+  expect(document.getElementById("status-filter").value).toBe("Pending");
+});</code></pre>
+      <ul>
+        <li>Keep all v1.0 tests green.</li>
+        <li>Add focused tests for any v1.1 export/filter/dashboard helper.</li>
+        <li>Verify manager-toggle return-to-Employee behavior and full-width manager layout.</li>
+        <li>Capture passing PR checks before Fardeen merges the v1.1 PR.</li>
+      </ul>
+      <h3>v1.1 test and release PR commands</h3>
+      <p>Fardeen first pushes <code>feature/enhanced-dashboard</code> with the coordinated UI and JavaScript changes. Neha then adds regression tests on a short-lived branch based on that remote feature branch.</p>
+      <pre><code># 1. Sync main and fetch the already-published v1.1 feature branch.
+git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git fetch origin feature/enhanced-dashboard
+git switch --track -c feature/enhanced-dashboard origin/feature/enhanced-dashboard
+
+# 2. Create a test branch from the dashboard feature.
+git switch -c test/enhanced-dashboard-regression
+
+# 3. Add v1.1 regression cases in tests/app.test.js and run the suite.
+cd tests
+npm install
+npm test
+cd ..
+
+git diff --check
+# Stage and commit only Neha's test file.
+git add tests/app.test.js
+git diff --cached --check
+git --no-pager diff --cached
+git commit -m "test: cover enhanced dashboard v1.1"
+git push -u origin HEAD
+
+# 4. Propose the test change against the feature branch.
+gh pr create --base feature/enhanced-dashboard --head HEAD \
+  --title "Test: enhanced dashboard v1.1" \
+  --body "Adds v1.1 regression coverage to the dashboard feature branch."
+gh pr view --web
+gh pr checks
+# This PR targets a feature branch, so the current workflow does not run its
+# pull_request job here. Review and run the tests locally before merging it.
+# The final feature PR targeting main runs the required CI test gate.
+
+# 5. After the test PR is merged into the feature branch, sync it and re-test.
+git switch feature/enhanced-dashboard
+git pull --ff-only origin feature/enhanced-dashboard
+cd tests
+npm test
+cd ..
+
+# Fardeen's feature PR to main must include these tests.
+# Wait for its required Test check and review before it is merged.
+git switch main
+git pull --ff-only origin main</code></pre>
+      <p>Do not merge a failing test into <code>main</code>. Failed Test jobs skip Deploy; only passing pushes to <code>main</code> reach Deploy.</p>
+    </article>
+    <article>
+      <h2>1. Your responsibility</h2>
+      <p>Own automated tests and the CI/CD pipeline. Verify changes from both developers, prevent deployment when tests fail, and configure automatic deployment for successful approved changes merged/pushed to <code>main</code>. Report actual results, not assumed outcomes.</p>
+      <h3>Files you own</h3>
+      <ul>
+        <li><code>tests/app.test.js</code> — Jest unit and DOM interaction tests.</li>
+        <li><code>tests/package.json</code> — test script and Jest configuration.</li>
+        <li><code>.github/workflows/deploy.yml</code> — tests on push/PR, deployment job gated by tests and limited to successful pushes to <code>main</code>.</li>
+      </ul>
+      <h3>Behavior to cover</h3>
+      <ul>
+        <li>Required fields, invalid date range, valid request, unique ID, and Pending initial status.</li>
+        <li>Persistence in localStorage and clear feedback for invalid submissions.</li>
+        <li>Manager status update, filtering, counts, and rendered DOM.</li>
+        <li>Workflow behavior: test on every branch push and pull request to <code>main</code>; deploy only after tests pass on a push to <code>main</code>.</li>
+      </ul>
+      <h3>CI/CD run, step by step</h3>
+      <ol>
+        <li>A push to any branch starts the <strong>Test</strong> job. A pull request targeting <code>main</code> also starts <strong>Test</strong>.</li>
+        <li>Tests check the leave form behavior, validation, IDs, localStorage persistence, and manager actions. A failing command exits non-zero and marks the Test job failed.</li>
+        <li>The <strong>Deploy to Azure VM</strong> job declares <code>needs: test</code>. If Test fails, GitHub Actions skips Deploy; if this is a PR or a non-main branch push, Deploy is also skipped.</li>
+        <li>After review and merge, the push to <code>main</code> triggers Test again. Only if it passes does the workflow use <code>AZURE_VM_IP</code>, <code>AZURE_VM_USER</code>, and <code>AZURE_SSH_KEY</code> from repository Actions secrets to copy <code>app/*</code> to <code>/var/www/html/</code> and reload Apache/Nginx.</li>
+        <li>Confirm the actual Test and Deploy job results in Actions. Sanjay verifies the live page and release evidence; Fardeen manages GitHub PR/review/merge; developers do not manually copy files.</li>
+      </ol>
+      <p class="note"><strong>Separation of responsibilities:</strong> you own the automated tests and workflow. Fardeen administers GitHub PR/review policy and merge coordination; Sanjay verifies the web-server release. GitHub rulesets/branch protection enforce approvals, while the workflow enforces test success and main-only deployment.</p>
+    </article>
+
+    <article>
+      <h2>Your timing and AI prompt</h2>
+      <ol>
+        <li><strong>Day 0:</strong> Confirm Fardeen's repository bootstrap and learn the app contract from Avni/Fardeen. Prepare test cases against the acceptance criteria.</li>
+        <li><strong>Day 1:</strong> Add/update Jest tests and the GitHub Actions workflow on <code>ci/test-and-deploy</code>. Push the branch and verify Test starts; prove a test failure skips Deploy on a safe non-main branch/PR.</li>
+        <li><strong>Before the first main merge:</strong> Confirm workflow syntax, passing tests, test gate, main-only deploy condition, and coordinate with Fardeen and Sanjay that Actions secrets and the VM are ready. Do not merge a deploy-enabled workflow before the target VM is ready.</li>
+        <li><strong>After each app PR and on Day 3:</strong> Re-run the suite, explain the Test then Deploy jobs after a main merge, and capture actual Actions results without exposing secret values.</li>
+      </ol>
+      <p><strong>Prompt template (use only if helpful):</strong></p>
+      <pre><code>Review tests/ and .github/workflows/deploy.yml. Ensure Jest tests cover the app requirements, Test runs on every branch push and pull request to main, and Deploy needs Test and only runs on a successful push to main. Keep credentials in GitHub Actions secrets. Explain the failure gate and a safe way to verify it.</code></pre>
+      <p class="note">This is a reusable prompt template, not proof it was used. Save the real prompt and review notes only if you actually use AI assistance.</p>
+    </article>
+
+    <article>
+      <h2>2. What test and pipeline code you write</h2>
+      <p>Your code verifies website behavior and controls whether an approved change may deploy. You do not own the portal's feature implementation; coordinate markup with Avni and application behavior with Fardeen. The examples below show the actual project pattern.</p>
+      <h3><code>tests/app.test.js</code> — example regression test</h3>
+      <pre><code>test("rejects an end date earlier than the start date", () =&gt; {
+  const result = portal.validateLeaveRequest({
+    ...validRequest,
+    startDate: "2026-12-12",
+    endDate: "2026-12-10"
+  });
+
+  expect(result).toEqual({
+    valid: false,
+    message: "End date cannot be earlier than start date."
+  });
+  expect(() =&gt; portal.createLeaveRequest({
+    ...validRequest,
+    startDate: "2026-12-12",
+    endDate: "2026-12-10"
+  })).toThrow("End date cannot be earlier than start date.");
+});</code></pre>
+      <p>Use the shared fixture and existing test style. Add a test for each agreed behavior change; do not make real employee data part of fixtures.</p>
+      <h3><code>.github/workflows/deploy.yml</code> — test must gate deploy</h3>
+      <pre><code>deploy:
+  needs: test
+  if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest</code></pre>
+      <p>This is the important workflow relationship in the current repository: PRs and pushes run tests; only a successful push to <code>main</code> can reach the automatic deployment job. A merge to main creates that push event.</p>
+    </article>
+
+    <article>
+      <h2>3. Test and review steps</h2>
+      <ol>
+        <li>Read the implementation and existing tests before adding cases. Keep fixtures harmless; never use real employee information.</li>
+        <li>For each interface change from Avni or behavior change from Fardeen, add or update a focused assertion in <code>tests/app.test.js</code>.</li>
+        <li>From <code>tests/</code>, install dependencies only on a fresh checkout, then run Jest.</li>
+        <li>Check the test output. If it fails, report the exact failing test to the owner; do not make a broken test pass by weakening its assertion without an accepted requirement.</li>
+        <li>Maintain <code>.github/workflows/deploy.yml</code>: Test runs on every branch push and pull request to <code>main</code>; Deploy must depend on Test and be limited to a push to <code>main</code>.</li>
+        <li>Capture the actual Actions URL and job result for the team. On a main merge, show Test first, then Deploy; do not expose GitHub secret values.</li>
+      </ol>
+      <pre><code># From the repository root
+cd tests
+npm install   # Fresh checkout only; dependencies are already present in this workspace.
+npm test
+cd ..</code></pre>
+      <p class="note"><strong>CI rule:</strong> a failed Test job blocks its dependent Deploy job. Pull requests and non-main pushes are test-only; deployment runs automatically only after tests pass on a push to <code>main</code>. The scp/ssh Actions steps copy app files and reload web services—no manual file transfer.</p>
+    </article>
+
+    <article>
+      <h2>4. Git commands</h2>
+      <p>Run from the repository root. Substitute your agreed branch. Avoid staging another member's work.</p>
+      <pre><code>git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git switch -c test/regression-coverage
+
+# Edit tests/app.test.js or the agreed workflow file.
+cd tests
+npm test
+cd ..
+git diff --check
+git status --short
+git add tests/app.test.js tests/package.json .github/workflows/deploy.yml
+git diff --cached --check
+git diff --cached
+git commit -m "test: cover leave portal behavior"
+git push -u origin test/regression-coverage</code></pre>
+      <p>Only include files you actually changed. For a test-only update, stage only <code>tests/app.test.js</code>. Coordinate GitHub PR/review with Fardeen; report test/deployment workflow results to the team and coordinate live verification with Sanjay.</p>
+    </article>
+
+    <article>
+      <h2>5. Safe CI failure demonstration</h2>
+      <p>Only run this if the team explicitly requires a failure-gate demo and has agreed to an isolated branch. Add an intentionally incorrect assertion in a temporary test branch, open a PR, verify Test fails and Deploy does not run, then close without merging and delete only that demo branch. Restore the passing test and rerun <code>npm test</code>. Never put an intentional failure on <code>main</code>.</p>
+      <h2>6. Defence evidence</h2>
+      <ul>
+        <li>Show <code>tests/app.test.js</code> and explain what the tests protect.</li>
+        <li>Show the successful Test job and explain <code>needs: test</code>.</li>
+        <li>Trace the full sequence: feature push or PR → tests → approved merge to <code>main</code> → tests again → gated Deploy job → automatic app copy/service reload → Sanjay verifies the public page.</li>
+        <li>For a failure demo, show a PR failure with no Deploy job and a restored green main branch.</li>
+      </ul>
+      <p><strong>Hand-off:</strong> “The test gate blocks deployment on failure, and a passing change to main deploys automatically. Ishwarya will explain how the Azure host is provisioned.”</p>
+      <p><a href="Team.html">Return to the team guide</a></p>
+    </article>
+
+    <article id="complete-source">
+      <h2>Test and CI/CD source files and historical snapshots</h2>
+      <p class="note"><strong>Current source:</strong> use <a href="../tests/app.test.js"><code>tests/app.test.js</code></a>, <a href="../tests/package.json"><code>tests/package.json</code></a>, and <a href="../.github/workflows/deploy.yml"><code>.github/workflows/deploy.yml</code></a> as authoritative. The collapsed test appendix is an older snapshot and does not include all current v1.0 balance/cancellation tests. The current DOM test switches views using <code>#manager-toggle</code>, not <code>#role-select</code>.</p>
+      <p>The v1.1 test example is a placeholder for proposed dashboard behavior. Replace or extend it with assertions against the actual merged implementation before calling v1.1 verified.</p>
+      <details>
+        <summary><code>tests/app.test.js</code> — historical snapshot; do not copy</summary>
+        <p>Neha owns automated function and DOM regression tests.</p>
+        <pre><code>const fs = require(&quot;node:fs&quot;);
+const path = require(&quot;node:path&quot;);
+const portal = require(&quot;../app/app.js&quot;);
+
+const root = path.resolve(__dirname, &quot;..&quot;);
+
+const validRequest = {
+  employeeName: &quot;Jamie Morgan&quot;,
+  employeeId: &quot;ITG-1042&quot;,
+  department: &quot;Development&quot;,
+  leaveType: &quot;Casual Leave&quot;,
+  startDate: &quot;2026-12-10&quot;,
+  endDate: &quot;2026-12-12&quot;,
+  reason: &quot;Family event&quot;
+};
+
+function installAppDom() {
+  const html = fs.readFileSync(path.join(root, &quot;app/index.html&quot;), &quot;utf8&quot;);
+  const body = html.match(/&lt;body[^&gt;]*&gt;([\s\S]*?)&lt;\/body&gt;/i)[1];
+  document.body.innerHTML = body;
+  portal.initializeApp(document);
+}
+
+describe(&quot;project files&quot;, () =&gt; {
+  test.each([&quot;index.html&quot;, &quot;styles.css&quot;, &quot;app.js&quot;])(&quot;app/%s exists&quot;, (file) =&gt; {
+    expect(fs.existsSync(path.join(root, &quot;app&quot;, file))).toBe(true);
+  });
+});
+
+describe(&quot;leave request functions&quot;, () =&gt; {
+  test(&quot;valid submission creates a Pending request with unique IDs&quot;, () =&gt; {
+    const first = portal.createLeaveRequest(validRequest, [], 1760000000000, 0.3);
+    const second = portal.createLeaveRequest(validRequest, [first], 1760000000000, 0.3);
+
+    expect(first.status).toBe(&quot;Pending&quot;);
+    expect(first.id).toMatch(/^ITG-LV-/);
+    expect(second.id).not.toBe(first.id);
+  });
+
+  test(&quot;rejects an end date earlier than the start date&quot;, () =&gt; {
+    const result = portal.validateLeaveRequest({
+      ...validRequest,
+      startDate: &quot;2026-12-12&quot;,
+      endDate: &quot;2026-12-10&quot;
+    });
+
+    expect(result).toEqual({
+      valid: false,
+      message: &quot;End date cannot be earlier than start date.&quot;
+    });
+    expect(() =&gt; portal.createLeaveRequest({
+      ...validRequest,
+      startDate: &quot;2026-12-12&quot;,
+      endDate: &quot;2026-12-10&quot;
+    })).toThrow(&quot;End date cannot be earlier than start date.&quot;);
+  });
+
+  test(&quot;requires a non-blank employee name and ID&quot;, () =&gt; {
+    expect(portal.validateLeaveRequest({ ...validRequest, employeeName: &quot; &quot; }).valid).toBe(false);
+    expect(portal.validateLeaveRequest({ ...validRequest, employeeId: &quot;&quot; }).valid).toBe(false);
+  });
+
+  test.each([&quot;Approved&quot;, &quot;Rejected&quot;])(&quot;manager can mark a pending request %s&quot;, (status) =&gt; {
+    const request = portal.createLeaveRequest(validRequest, [], 1760000000000, 0.2);
+    const updated = portal.updateRequestStatus([request], request.id, status);
+
+    expect(updated[0].status).toBe(status);
+    expect(request.status).toBe(&quot;Pending&quot;);
+  });
+});
+
+describe(&quot;leave portal DOM&quot;, () =&gt; {
+  beforeEach(() =&gt; {
+    localStorage.clear();
+    document.body.innerHTML = &quot;&quot;;
+    delete document.__leavePortalInitialized;
+  });
+
+  test(&quot;submits a valid request, displays it, and manager actions persist&quot;, () =&gt; {
+    installAppDom();
+    const form = document.getElementById(&quot;leave-form&quot;);
+    for (const [key, value] of Object.entries(validRequest)) {
+      form.elements.namedItem(key).value = value;
+    }
+    form.dispatchEvent(new Event(&quot;submit&quot;, { bubbles: true, cancelable: true }));
+
+    expect(JSON.parse(localStorage.getItem(portal.STORAGE_KEY))[0].status).toBe(&quot;Pending&quot;);
+    expect(document.querySelector(&quot;#leave-list .request-id&quot;).textContent).toMatch(/^ITG-LV-/);
+    expect(document.getElementById(&quot;count-pending&quot;).textContent).toBe(&quot;1&quot;);
+
+    document.getElementById(&quot;manager-toggle&quot;).click();
+    document.querySelector(&#x27;[data-status=&quot;Approved&quot;]&#x27;).click();
+
+    expect(JSON.parse(localStorage.getItem(portal.STORAGE_KEY))[0].status).toBe(&quot;Approved&quot;);
+    expect(document.getElementById(&quot;count-approved&quot;).textContent).toBe(&quot;1&quot;);
+    expect(document.querySelector(&#x27;[data-status=&quot;Approved&quot;]&#x27;)).toBeNull();
+  });
+
+  test(&quot;shows date validation errors and does not save invalid requests&quot;, () =&gt; {
+    installAppDom();
+    const form = document.getElementById(&quot;leave-form&quot;);
+    for (const [key, value] of Object.entries({
+      ...validRequest,
+      startDate: &quot;2026-12-12&quot;,
+      endDate: &quot;2026-12-10&quot;
+    })) {
+      form.elements.namedItem(key).value = value;
+    }
+    form.dispatchEvent(new Event(&quot;submit&quot;, { bubbles: true, cancelable: true }));
+
+    expect(document.getElementById(&quot;feedback&quot;).textContent).toContain(&quot;End date cannot be earlier&quot;);
+    expect(localStorage.getItem(portal.STORAGE_KEY)).toBeNull();
+  });
+
+  test(&quot;loads saved requests when the DOM is initialized again&quot;, () =&gt; {
+    const request = portal.createLeaveRequest(validRequest, [], 1760000000000, 0.4);
+    portal.saveLeaveRequests([request]);
+
+    installAppDom();
+
+    expect(document.querySelector(&quot;#leave-list .request-id&quot;).textContent).toBe(request.id);
+    expect(document.getElementById(&quot;count-total&quot;).textContent).toBe(&quot;1&quot;);
+  });
+});
+</code></pre>
+      </details>
+      <details>
+        <summary><code>tests/package.json</code> — reference snapshot</summary>
+        <p>Neha owns Jest scripts and configuration.</p>
+        <pre><code>{
+  &quot;name&quot;: &quot;ittechgenie-leave-portal-tests&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;private&quot;: true,
+  &quot;description&quot;: &quot;Unit and DOM tests for the ITTechGenie Employee Leave Management Portal&quot;,
+  &quot;scripts&quot;: {
+    &quot;test&quot;: &quot;jest --runInBand&quot;
+  },
+  &quot;devDependencies&quot;: {
+    &quot;jest&quot;: &quot;^29.7.0&quot;,
+    &quot;jest-environment-jsdom&quot;: &quot;^29.7.0&quot;
+  },
+  &quot;jest&quot;: {
+    &quot;testEnvironment&quot;: &quot;jsdom&quot;,
+    &quot;testMatch&quot;: [
+      &quot;**/*.test.js&quot;
+    ],
+    &quot;clearMocks&quot;: true
+  }
+}
+</code></pre>
+      </details>
+      <details>
+        <summary><code>.github/workflows/deploy.yml</code> — reference snapshot</summary>
+        <p>Neha owns test execution, failed-test blocking, and automatic deployment after a successful push to main.</p>
+        <pre><code>name: Test and deploy leave portal
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install test dependencies
+        working-directory: tests
+        run: npm install
+      - name: Run tests
+        working-directory: tests
+        run: npm test
+
+  deploy:
+    name: Deploy to Azure VM
+    needs: test
+    if: github.event_name == &#x27;push&#x27; &amp;&amp; github.ref == &#x27;refs/heads/main&#x27;
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Copy application files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.AZURE_VM_IP }}
+          username: ${{ secrets.AZURE_VM_USER }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          source: &quot;app/*&quot;
+          target: &quot;/var/www/html/&quot;
+          strip_components: 1
+      - name: Reload web services
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AZURE_VM_IP }}
+          username: ${{ secrets.AZURE_VM_USER }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          script: sudo systemctl reload apache2 &amp;&amp; sudo systemctl reload nginx
+</code></pre>
+      </details>
+    </article>
+    <!-- complete-source-appendix -->
+  </main>
+</body>
+</html>

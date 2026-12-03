@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fardeen's JavaScript and GitHub management guide for the ITTechGenie leave portal.">
+  <title>Fardeen | Application &amp; GitHub Guide</title>
+  <style>
+    :root { --ink:#172b4d; --muted:#66758b; --line:#dfe6ef; --blue:#2468c9; --navy:#102a43; --canvas:#f3f6fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--canvas); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { padding:28px max(5vw,20px); background:var(--navy); color:#fff; }
+    header p { margin:6px 0 0; color:#d7e2ef; }
+    main { width:min(1000px,92%); margin:24px auto 60px; }
+    article { margin:16px 0; padding:clamp(18px,3vw,30px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3rem); }
+    h2 { margin:0 0 12px; color:var(--navy); font-size:1.45rem; }
+    h3 { margin:20px 0 6px; color:#234466; }
+    a { color:var(--blue); }
+    code { padding:2px 5px; border-radius:4px; background:#edf2f7; overflow-wrap:anywhere; }
+    pre { overflow:auto; padding:14px; border-radius:8px; background:#101b2a; color:#e7edf5; }
+    pre code { padding:0; background:none; color:inherit; }
+    li { margin:7px 0; }
+    .note { padding:12px; border-left:4px solid #e09b32; background:#fff7e9; }
+    @media print { body { background:#fff; } header { background:#fff; color:#111; padding:10px 0; } header p { color:#333; } main { width:100%; } article { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="Team.html">← Team guide</a></p>
+    <h1>Fardeen — Application Logic &amp; GitHub Engineer</h1>
+    <p>Own JavaScript behavior and manage repository setup, branches, PRs, reviews, and merge coordination.</p>
+  </header>
+  <main>
+    <article id="complete-git-workflow">
+      <h2>Complete v1.0 and v1.1 Git and GitHub workflow</h2>
+      <p>Pull <code>main</code> before every branch, edit only assigned files, push the branch, open the PR, wait for review and passing tests, merge through GitHub, then pull <code>main</code> locally.</p>
+      <h3>1. Sync main and confirm repository state</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+gh auth status</code></pre>
+      <h3>2. Create the application branch</h3>
+      <pre><code># v1.0 application behavior
+git switch -c feature/leave-request-logic
+
+# v1.1 dashboard behavior
+git switch -c feature/enhanced-dashboard</code></pre>
+      <h3>3. Implement and verify</h3>
+      <pre><code># Edit app/app.js; coordinate HTML/CSS and tests before changing IDs.
+git diff --check
+git --no-pager diff -- app/app.js
+
+cd tests
+npm install
+npm test
+cd ..</code></pre>
+      <h3>4. Commit and push</h3>
+      <pre><code>git add app/app.js
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "feat: complete leave request behavior"
+git push -u origin HEAD</code></pre>
+      <h3>5. Open and manage the PR</h3>
+      <pre><code>gh pr create --base main --head HEAD \
+  --title "Feature: leave portal application logic" \
+  --body "Updates app/app.js while preserving localStorage, DOM IDs, validation, balance, cancellation, and manager actions."
+
+gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+      <ol>
+        <li>Assign the Avni/Neha reviewers agreed by the team.</li>
+        <li>Do not merge with failing or pending required checks.</li>
+        <li>Request the approved infrastructure test; do not place secrets in the PR or branch.</li>
+      </ol>
+      <h3>6. Merge and confirm deployment</h3>
+      <pre><code># Only after approval and passing required checks:
+gh pr merge --merge --delete-branch
+
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -5
+
+# Coordinate evidence:
+# Neha confirms Test, Fardeen confirms merge, Sanjay confirms Deploy/live URL.</code></pre>
+      <p><strong>Stop rule:</strong> Fardeen is responsible for GitHub review coordination, but no direct push to <code>main</code> bypasses the PR. Use merge or squash only as required by repository rules.</p>
+    </article>
+    <article id="v1-0-release-update">
+      <h2>v1.0 update: balance, cancellation, and hidden manager mode</h2>
+      <ul>
+        <li>Replace <code>#role-select</code> behavior with <code>let isManager = false</code>, toggled by <code>#manager-toggle</code>.</li>
+        <li>Deduct Pending and Approved leave days; exclude Rejected requests. Maintain the 24-day annual allowance.</li>
+        <li>Export <code>cancelLeaveRequest(requests, requestId)</code>, remove only Pending requests, and restore available balance immediately.</li>
+        <li>Validate every field, ISO dates, employee ID format, date order, and requested days against the available balance.</li>
+        <li>Add .is-invalid to the focused field and show the validation message in <code>#feedback</code>.</li>
+      </ul>
+      <h3>v1.0 application branch and PR commands</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git switch -c feature/leave-request-logic
+
+# Implement app/app.js and coordinate the DOM contract with Avni.
+git diff --check
+git --no-pager diff -- app/app.js
+cd tests
+npm install
+npm test
+cd ..
+
+git add app/app.js
+git diff --cached --check
+git commit -m "feat: implement v1.0 leave request behavior"
+git push -u origin HEAD
+gh pr create --base main --head HEAD \
+  --title "Feature: v1.0 leave request behavior" \
+  --body "Implements v1.0 validation, IDs, persistence, balance, cancellation, and manager actions."
+gh pr view --web
+gh pr checks
+# Merge only through GitHub after approval and passing checks.
+git switch main
+git pull --ff-only origin main</code></pre>
+    </article>
+    <article id="v1-1-release-update">
+      <h2>v1.1 update: dashboard behavior and PR management</h2>
+      <p><strong>Planned release:</strong> the helper below is an implementation proposal, not a function currently shipped in <code>app/app.js</code>. Coordinate one testable enhancement with Avni and Neha; keep the app static and localStorage-only.</p>
+      <pre><code>function exportVisibleLeaveRequests(requests, filterStatus) {
+  const visible = requests.filter(function (request) {
+    return filterStatus === "All" || request.status === filterStatus;
+  });
+  return visible.map(function (request) {
+    return [
+      request.id,
+      request.employeeName,
+      request.employeeId,
+      request.leaveType,
+      request.startDate,
+      request.endDate,
+      request.status
+    ].join(",");
+  }).join("\n");
+}</code></pre>
+      <ul>
+        <li>Export the helper for Jest if it is added to the public API.</li>
+        <li>Keep IDs and status values unchanged; do not add <code>#role-select</code>, URL routes, or backend calls.</li>
+        <li>Re-render after submission, cancellation, approval, rejection, status filtering, or toggle changes.</li>
+        <li>Open the v1.1 PR only after Neha confirms the test suite passes.</li>
+      </ul>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git switch -c feature/enhanced-dashboard
+
+# Implement v1.1 behavior with Avni and coordinate tests with Neha.
+cd tests
+npm install
+npm test
+cd ..
+
+git diff --check
+git add app/app.js
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "feat: add enhanced dashboard behavior v1.1"
+git push -u origin HEAD
+
+gh pr create --base main --head feature/enhanced-dashboard \
+  --title "Feature: enhanced dashboard behavior v1.1" \
+  --body "Adds v1.1 behavior and preserves existing localStorage and DOM contracts."
+gh pr view --web
+gh pr checks
+# After Neha's passing checks and review, merge only through GitHub.
+git switch main
+git pull --ff-only origin main</code></pre>
+      <p>A merge to <code>main</code> creates a push that runs Test and, if passing, Deploy.</p>
+    </article>
+    <article>
+      <h2>1. Your responsibility and files</h2>
+      <p>You share application development with Avni. Avni owns the page markup and styling; you own the browser-side application behavior. Work closely together because your JavaScript uses Avni's form fields, element IDs, and dashboard markup. Neha owns the tests that verify your behavior.</p>
+      <h3>Files you own or coordinate</h3>
+      <ul>
+        <li><code>app/app.js</code> — your file for validation, IDs, persistence, rendering, filters, and manager actions.</li>
+        <li><code>app/index.html</code> and <code>app/styles.css</code> — Avni owns these; coordinate markup and styling changes that affect your selectors.</li>
+        <li><code>tests/app.test.js</code> — Neha owns this; agree on expected behavior and regression coverage.</li>
+        <li><code>.github/workflows/deploy.yml</code> — Neha owns CI/CD; your changes must pass its test job.</li>
+      </ul>
+      <p>Keep application records in browser <code>localStorage</code>. This project has no application backend or shared database, and the hidden <code>#manager-toggle</code> is a demonstration view rather than real authorization. Record genuine prompts and your human review as development evidence.</p>
+    </article>
+
+    <article>
+      <h2>Your timing and AI prompt</h2>
+      <ol>
+        <li><strong>Day 0 — first team push:</strong> Create/confirm the GitHub repository and <code>main</code>, invite members, establish review rules, and push the README/project bootstrap from <code>setup/repository-bootstrap</code>. Open a PR; do not push directly to <code>main</code>. If bootstrap files already exist, do not overwrite or duplicate them.</li>
+        <li><strong>Day 1:</strong> Agree DOM IDs with Avni and test expectations with Neha. Implement <code>app/app.js</code> on <code>feature/leave-request-logic</code>, test, commit, push, and open a PR.</li>
+        <li><strong>Day 1–2:</strong> Manage PR review: confirm owners, required approvals, and passing Test status. Coordinate with Neha on Actions secrets; merge only after VM and deployment prerequisites are ready.</li>
+        <li><strong>Day 2 / first release:</strong> Merge the approved release PR through GitHub. The main push runs Test, then Deploy if tests pass. Confirm the result with Neha and Sanjay; never manually copy files.</li>
+        <li><strong>Day 3 / v1.1:</strong> Add the agreed summary-dashboard behavior with Avni and Neha; manage the PR and confirm the automatic deployment with Sanjay.</li>
+      </ol>
+      <p><strong>Prompt template (use only if helpful):</strong></p>
+      <pre><code>Work only on app/app.js. Implement or verify required-field and date validation, unique leave IDs, Pending status, localStorage persistence, dashboard/filter rendering, and manager approve/reject for Pending requests. Preserve Avni's existing DOM contract. Do not add a backend. Suggest focused tests for Neha to review.</code></pre>
+      <p class="note">This is a reusable prompt template, not proof it was used. Save the real prompt and review notes only if you actually use AI assistance.</p>
+    </article>
+
+    <article>
+      <h2>2. What application code you write</h2>
+      <p>Implement the leave-request behavior in <code>app/app.js</code>. The main functions cover validation, unique request IDs, request creation, browser storage, rendering, filters, summary counts, and manager status changes.</p>
+      <h3>Required behavior</h3>
+      <ul>
+        <li>Validate all required fields and real calendar dates; reject an end date earlier than the start date.</li>
+        <li>Create a unique <code>ITG-LV-*</code> request ID and start each request with <strong>Pending</strong> status.</li>
+        <li>Persist records using <code>ittechgenie.leaveRequests</code> in browser localStorage and reload them on page startup.</li>
+        <li>Render request rows, status filters, and summary counts; allow the demo manager to approve/reject Pending requests only.</li>
+        <li>Coordinate the v1.1 summary-dashboard behavior with Avni's UI and Neha's tests.</li>
+      </ul>
+      <p>The expandable appendix below is an older reference snapshot, not the current <code>app/app.js</code>. Use the repository file linked in the source section as authoritative.</p>
+      <h3>Keep ownership clear</h3>
+      <p>Avni owns the HTML/CSS, Neha owns tests and CI/CD, Ishwarya owns Terraform resources, and Sanjay owns Apache/Nginx setup, deployed-version verification, and recovery. You own GitHub administration.</p>
+    </article>
+
+    <article>
+      <h2>3. GitHub administration and first push</h2>
+      <ol>
+        <li>Create or confirm the repository and <code>main</code>, invite the five members, and agree branch naming and reviewers.</li>
+        <li>Make the first team push on <code>setup/repository-bootstrap</code> with the README/project skeleton. Open a PR; do not push directly to <code>main</code>. If this repository already has those files, do not overwrite or duplicate them.</li>
+        <li>Set or verify a ruleset/branch protection requiring a PR and approved review for <code>main</code>, plus the required Test check where supported. The workflow runs tests; it does not approve or merge PRs.</li>
+        <li>For each member's PR, check target branch, file ownership, focused diff, passing Test status, approval, and deployment impact. Merge only after approval and only when Neha, Ishwarya, and Sanjay confirm the first deployment prerequisites are ready.</li>
+        <li>Coordinate with Neha to configure the names <code>AZURE_VM_IP</code>, <code>AZURE_VM_USER</code>, and <code>AZURE_SSH_KEY</code> in repository Actions secrets. Never view, send, or record the secret values.</li>
+        <li>After a merge to <code>main</code>, check that Actions runs Test and then Deploy. Neha explains CI; Sanjay verifies the VM URL/services. No one manually copies application files.</li>
+      </ol>
+      <pre><code># First bootstrap push (only if the repository has not already been bootstrapped)
+git status --short --branch
+git switch -c setup/repository-bootstrap
+git add README.md
+git diff --cached --check
+git diff --cached
+git commit -m "docs: bootstrap project repository"
+git push -u origin setup/repository-bootstrap
+# Open a PR to main; do not merge before deployment prerequisites are ready.
+
+# Review management (GitHub CLI is optional; run gh auth login first)
+gh auth status
+gh pr list --base main</code></pre>
+      <p class="note"><strong>First release push:</strong> The first push that triggers deployment to <code>main</code> must come from an approved GitHub merge after the VM and Actions secrets are ready, and only if the main-branch Test job passes.</p>
+    </article>
+
+    <article>
+      <h2>4. Implementation and verification steps</h2>
+      <ol>
+        <li>Read <code>app/app.js</code>, Avni's matching <code>app/index.html</code>/<code>app/styles.css</code>, and Neha's existing tests before editing.</li>
+        <li>Preserve the expected element IDs and form names. Coordinate any markup contract change with Avni before changing selectors.</li>
+        <li>Implement and check required-field/date validation, unique IDs, Pending status, localStorage persistence, filters, counts, and manager actions.</li>
+        <li>Use fake data to verify valid and invalid submissions, browser refresh persistence, and approval/rejection; do not use real employee details.</li>
+        <li>Ask Neha to update and run the automated tests. Confirm your branch's test checks pass before requesting review.</li>
+      </ol>
+      <pre><code># From the repository root
+cd tests
+npm test
+cd ..
+python3 -m http.server 8000 --directory app
+# Open http://localhost:8000/index.html</code></pre>
+      <p class="note"><strong>Boundary:</strong> You own <code>app/app.js</code> and GitHub administration, not the UI markup, tests/workflow code, Terraform, or web-server setup. Neha owns workflow code; Sanjay owns Apache/Nginx and release/recovery operations. Coordinate changes with those owners.</p>
+    </article>
+
+    <article>
+      <h2>5. Git commands for your app.js change</h2>
+      <p>Run from the repository root. You manage GitHub review, but stage only your assigned application file for this feature PR.</p>
+      <pre><code>git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+
+# Create your feature branch
+git switch -c feature/leave-request-logic
+git diff --check
+git add app/app.js
+git diff --cached --check
+git diff --cached
+git commit -m "feat: improve leave request behavior"
+git push -u origin feature/leave-request-logic</code></pre>
+      <p>Only commit your JavaScript file. You manage the GitHub PR; Neha verifies tests and Sanjay verifies the VM deployment.</p>
+      <p class="note"><strong>CI/CD hand-off:</strong> Your feature push and PR trigger automated tests. You coordinate review/merge to <code>main</code>; Neha maintains the test gate. After the merge, tests run again, then GitHub Actions automatically deploys the app to Azure only if they pass. Sanjay verifies the deployed version. Never copy app files manually to the VM.</p>
+    </article>
+
+    <article>
+      <h2>6. Defence and evidence</h2>
+      <ul>
+        <li>Show the relevant functions in <code>app/app.js</code> and explain validation, IDs, storage, rendering, and manager actions.</li>
+        <li>Explain that your pushed code reaches Azure only through a reviewed merge to <code>main</code> and a passing Actions Test job.</li>
+        <li>Demonstrate an invalid date range and a valid request with a unique ID and Pending status.</li>
+        <li>Refresh the browser and show that the request remains in the same browser profile.</li>
+        <li>Show that only Pending requests can be approved/rejected and explain the localStorage limitation.</li>
+      </ul>
+      <p><strong>Hand-off:</strong> “Avni and I share application development: her page and styles connect to my JavaScript behavior. Neha verifies the implementation with automated tests.”</p>
+      <p><a href="Team.html">Return to the team guide</a></p>
+    </article>
+
+    <article id="complete-source">
+      <h2>Application source and historical snapshot</h2>
+      <p class="note"><strong>Current v1.0 source:</strong> use <a href="app.js"><code>app/app.js</code></a> in the repository as authoritative. The collapsed appendix below is an older snapshot and does not include v1.0 balance validation, cancellation, and all current interactions. It includes the retired <code>#role-select</code>; do not copy it into the app. Current behavior uses <code>#manager-toggle</code>, inclusive balance helpers, and exported <code>cancelLeaveRequest</code>.</p>
+      <p>The v1.1 export helper above is proposed code only. Add it to the actual app and tests before describing export as implemented.</p>
+      <details>
+        <summary><code>app/app.js</code> — historical snapshot; do not copy</summary>
+        <p>Fardeen owns JavaScript validation, request IDs, localStorage, rendering, filters, counts, and manager actions.</p>
+        <pre><code>(function (root, factory) {
+  const api = factory();
+  if (typeof module === &quot;object&quot; &amp;&amp; module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.LeavePortal = api;
+    if (root.document) {
+      root.document.addEventListener(&quot;DOMContentLoaded&quot;, function () {
+        api.initializeApp(root.document);
+      }, { once: true });
+    }
+  }
+}(typeof globalThis !== &quot;undefined&quot; ? globalThis : this, function () {
+  &quot;use strict&quot;;
+
+  const STORAGE_KEY = &quot;ittechgenie.leaveRequests&quot;;
+  const STATUSES = [&quot;Pending&quot;, &quot;Approved&quot;, &quot;Rejected&quot;];
+
+  function validateLeaveRequest(data) {
+    const requiredFields = [
+      [&quot;employeeName&quot;, &quot;Employee name is required.&quot;],
+      [&quot;employeeId&quot;, &quot;Employee ID is required.&quot;],
+      [&quot;department&quot;, &quot;Department is required.&quot;],
+      [&quot;leaveType&quot;, &quot;Leave type is required.&quot;],
+      [&quot;startDate&quot;, &quot;Start date is required.&quot;],
+      [&quot;endDate&quot;, &quot;End date is required.&quot;],
+      [&quot;reason&quot;, &quot;Reason is required.&quot;]
+    ];
+    for (const [field, message] of requiredFields) {
+      if (typeof data[field] !== &quot;string&quot; || !data[field].trim()) {
+        return { valid: false, message };
+      }
+    }
+    if (!isValidDate(data.startDate) || !isValidDate(data.endDate)) {
+      return { valid: false, message: &quot;Enter valid start and end dates.&quot; };
+    }
+    if (data.endDate &lt; data.startDate) {
+      return { valid: false, message: &quot;End date cannot be earlier than start date.&quot; };
+    }
+    return { valid: true, message: &quot;&quot; };
+  }
+
+  function isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + &quot;T00:00:00Z&quot;);
+    return !Number.isNaN(date.getTime()) &amp;&amp; date.toISOString().slice(0, 10) === value;
+  }
+
+  function generateRequestId(existingRequests, now, random) {
+    const currentTime = typeof now === &quot;number&quot; ? now : Date.now();
+    const randomValue = typeof random === &quot;number&quot; ? random : Math.random();
+    const baseId = &quot;ITG-LV-&quot; + currentTime.toString(36).toUpperCase() + &quot;-&quot; + Math.floor(randomValue * 0xFFFFFF).toString(36).toUpperCase().padStart(5, &quot;0&quot;);
+    const existingIds = new Set((existingRequests || []).map(function (request) { return request.id; }));
+    if (!existingIds.has(baseId)) return baseId;
+
+    let suffix = 1;
+    while (existingIds.has(baseId + &quot;-&quot; + suffix)) suffix += 1;
+    return baseId + &quot;-&quot; + suffix;
+  }
+
+  function createLeaveRequest(data, existingRequests, now, random) {
+    const validation = validateLeaveRequest(data);
+    if (!validation.valid) {
+      const error = new Error(validation.message);
+      error.name = &quot;ValidationError&quot;;
+      throw error;
+    }
+    return {
+      id: generateRequestId(existingRequests, now, random),
+      employeeName: data.employeeName.trim(),
+      employeeId: data.employeeId.trim(),
+      department: data.department.trim(),
+      leaveType: data.leaveType.trim(),
+      startDate: data.startDate,
+      endDate: data.endDate,
+      reason: data.reason.trim(),
+      status: &quot;Pending&quot;,
+      submittedAt: new Date(typeof now === &quot;number&quot; ? now : Date.now()).toISOString()
+    };
+  }
+
+  function loadLeaveRequests(storage) {
+    const target = storage || getDefaultStorage();
+    const serialized = target.getItem(STORAGE_KEY);
+    if (!serialized) return [];
+    const requests = JSON.parse(serialized);
+    if (!Array.isArray(requests)) {
+      throw new Error(&quot;Saved leave requests are not in the expected format.&quot;);
+    }
+    return requests;
+  }
+
+  function saveLeaveRequests(requests, storage) {
+    const target = storage || getDefaultStorage();
+    target.setItem(STORAGE_KEY, JSON.stringify(requests));
+  }
+
+  function updateRequestStatus(requests, requestId, status) {
+    if (!STATUSES.includes(status) || status === &quot;Pending&quot;) {
+      throw new Error(&quot;Manager actions must set a request to Approved or Rejected.&quot;);
+    }
+    let updated = false;
+    const result = requests.map(function (request) {
+      if (request.id !== requestId) return request;
+      if (request.status !== &quot;Pending&quot;) return request;
+      updated = true;
+      return Object.assign({}, request, { status: status });
+    });
+    if (!updated) {
+      throw new Error(&quot;The pending leave request could not be found.&quot;);
+    }
+    return result;
+  }
+
+  function getDefaultStorage() {
+    if (typeof globalThis === &quot;undefined&quot; || !globalThis.localStorage) {
+      throw new Error(&quot;Browser storage is not available.&quot;);
+    }
+    return globalThis.localStorage;
+  }
+
+  function initializeApp(doc) {
+    if (!doc || doc.__leavePortalInitialized) return;
+    doc.__leavePortalInitialized = true;
+
+    const form = doc.getElementById(&quot;leave-form&quot;);
+    const requestPanel = doc.getElementById(&quot;request-panel&quot;);
+    const list = doc.getElementById(&quot;leave-list&quot;);
+    const filter = doc.getElementById(&quot;status-filter&quot;);
+    const roleSelect = doc.getElementById(&quot;role-select&quot;);
+    const feedback = doc.getElementById(&quot;feedback&quot;);
+    const emptyState = doc.getElementById(&quot;empty-state&quot;);
+    let requests;
+
+    try {
+      requests = loadLeaveRequests();
+    } catch (error) {
+      requests = [];
+      showFeedback(feedback, &quot;Could not load saved requests: &quot; + error.message, false);
+    }
+
+    function render() {
+      renderCounts(doc, requests);
+      renderRequests(doc, list, emptyState, requests, filter.value, roleSelect.value === &quot;manager&quot;);
+    }
+
+    form.addEventListener(&quot;submit&quot;, function (event) {
+      event.preventDefault();
+      clearFeedback(feedback);
+      const data = Object.fromEntries(new FormData(form).entries());
+      const validation = validateLeaveRequest(data);
+      if (!validation.valid) {
+        showFeedback(feedback, validation.message, false);
+        const invalidField = form.querySelector(&quot;[name=&#x27;&quot; + getFieldForMessage(validation.message) + &quot;&#x27;]&quot;);
+        if (invalidField) invalidField.focus();
+        return;
+      }
+
+      const request = createLeaveRequest(data, requests);
+      const nextRequests = [request].concat(requests);
+      try {
+        saveLeaveRequests(nextRequests);
+      } catch (error) {
+        showFeedback(feedback, &quot;Could not save your request: &quot; + error.message, false);
+        return;
+      }
+      requests = nextRequests;
+      form.reset();
+      showFeedback(feedback, &quot;Request &quot; + request.id + &quot; submitted and is Pending.&quot;, true);
+      render();
+    });
+
+    list.addEventListener(&quot;click&quot;, function (event) {
+      const button = event.target.closest(&quot;button[data-request-id][data-status]&quot;);
+      if (!button) return;
+      const requestId = button.getAttribute(&quot;data-request-id&quot;);
+      const status = button.getAttribute(&quot;data-status&quot;);
+      try {
+        const nextRequests = updateRequestStatus(requests, requestId, status);
+        saveLeaveRequests(nextRequests);
+        requests = nextRequests;
+        showFeedback(feedback, requestId + &quot; marked &quot; + status + &quot;.&quot;, true);
+        render();
+      } catch (error) {
+        showFeedback(feedback, error.message, false);
+      }
+    });
+
+    filter.addEventListener(&quot;change&quot;, render);
+    roleSelect.addEventListener(&quot;change&quot;, function () {
+      const isManager = roleSelect.value === &quot;manager&quot;;
+      requestPanel.hidden = isManager;
+      doc.getElementById(&quot;history-heading&quot;).textContent = isManager ? &quot;All leave requests&quot; : &quot;Leave history&quot;;
+      doc.getElementById(&quot;page-title&quot;).textContent = isManager ? &quot;Manager dashboard&quot; : &quot;Leave management&quot;;
+      doc.getElementById(&quot;page-intro&quot;).textContent = isManager
+        ? &quot;Review incoming requests and keep your team moving.&quot;
+        : &quot;Plan time away and keep track of your requests.&quot;;
+      render();
+    });
+
+    render();
+  }
+
+  function renderCounts(doc, requests) {
+    doc.getElementById(&quot;count-total&quot;).textContent = String(requests.length);
+    for (const status of STATUSES) {
+      const count = requests.filter(function (request) { return request.status === status; }).length;
+      doc.getElementById(&quot;count-&quot; + status.toLowerCase()).textContent = String(count);
+    }
+  }
+
+  function renderRequests(doc, list, emptyState, requests, filterStatus, isManager) {
+    list.replaceChildren();
+    const visibleRequests = requests.filter(function (request) {
+      return filterStatus === &quot;All&quot; || request.status === filterStatus;
+    });
+    for (const request of visibleRequests) {
+      const row = doc.createElement(&quot;tr&quot;);
+      const idCell = doc.createElement(&quot;td&quot;);
+      const id = doc.createElement(&quot;span&quot;);
+      id.className = &quot;request-id&quot;;
+      id.textContent = request.id;
+      const employee = doc.createElement(&quot;span&quot;);
+      employee.className = &quot;employee-meta&quot;;
+      employee.textContent = isManager ? request.employeeName + &quot; · &quot; + request.employeeId : request.department;
+      idCell.append(id, employee);
+
+      const leaveCell = doc.createElement(&quot;td&quot;);
+      const leaveType = doc.createElement(&quot;span&quot;);
+      leaveType.className = &quot;leave-name&quot;;
+      leaveType.textContent = request.leaveType;
+      const department = doc.createElement(&quot;span&quot;);
+      department.className = &quot;employee-meta&quot;;
+      department.textContent = isManager ? request.department : request.reason;
+      leaveCell.append(leaveType, department);
+
+      const dateCell = doc.createElement(&quot;td&quot;);
+      const dates = doc.createElement(&quot;span&quot;);
+      dates.textContent = request.startDate;
+      const endDate = doc.createElement(&quot;span&quot;);
+      endDate.className = &quot;date-meta&quot;;
+      endDate.textContent = &quot;to &quot; + request.endDate;
+      dateCell.append(dates, endDate);
+
+      const statusCell = doc.createElement(&quot;td&quot;);
+      const status = doc.createElement(&quot;span&quot;);
+      status.className = &quot;status-pill status-&quot; + request.status.toLowerCase();
+      status.textContent = request.status;
+      statusCell.append(status);
+
+      const actionCell = doc.createElement(&quot;td&quot;);
+      actionCell.className = &quot;action-cell&quot;;
+      if (isManager &amp;&amp; request.status === &quot;Pending&quot;) {
+        actionCell.append(
+          createActionButton(doc, request.id, &quot;Approved&quot;, &quot;Approve&quot;),
+          doc.createTextNode(&quot; &quot;),
+          createActionButton(doc, request.id, &quot;Rejected&quot;, &quot;Reject&quot;, true)
+        );
+      }
+      row.append(idCell, leaveCell, dateCell, statusCell, actionCell);
+      list.append(row);
+    }
+    emptyState.hidden = visibleRequests.length &gt; 0;
+    emptyState.querySelector(&quot;strong&quot;).textContent = requests.length ? &quot;No matching requests&quot; : &quot;No leave requests yet&quot;;
+    emptyState.querySelector(&quot;p&quot;).textContent = requests.length
+      ? &quot;Try a different status filter.&quot;
+      : &quot;Your requests will appear here once submitted.&quot;;
+  }
+
+  function createActionButton(doc, requestId, status, label, reject) {
+    const button = doc.createElement(&quot;button&quot;);
+    button.type = &quot;button&quot;;
+    button.className = &quot;action-button&quot; + (reject ? &quot; reject&quot; : &quot;&quot;);
+    button.setAttribute(&quot;data-request-id&quot;, requestId);
+    button.setAttribute(&quot;data-status&quot;, status);
+    button.textContent = label;
+    return button;
+  }
+
+  function getFieldForMessage(message) {
+    if (message.includes(&quot;Employee name&quot;)) return &quot;employeeName&quot;;
+    if (message.includes(&quot;Employee ID&quot;)) return &quot;employeeId&quot;;
+    if (message.includes(&quot;Department&quot;)) return &quot;department&quot;;
+    if (message.includes(&quot;Leave type&quot;)) return &quot;leaveType&quot;;
+    if (message.includes(&quot;Start date&quot;)) return &quot;startDate&quot;;
+    if (message.includes(&quot;End date&quot;)) return &quot;endDate&quot;;
+    if (message.includes(&quot;Reason&quot;)) return &quot;reason&quot;;
+    return &quot;startDate&quot;;
+  }
+
+  function showFeedback(element, message, success) {
+    element.textContent = message;
+    element.classList.toggle(&quot;success&quot;, success);
+    element.hidden = false;
+  }
+
+  function clearFeedback(element) {
+    element.textContent = &quot;&quot;;
+    element.classList.remove(&quot;success&quot;);
+    element.hidden = true;
+  }
+
+  return {
+    STORAGE_KEY: STORAGE_KEY,
+    STATUSES: STATUSES.slice(),
+    validateLeaveRequest: validateLeaveRequest,
+    generateRequestId: generateRequestId,
+    createLeaveRequest: createLeaveRequest,
+    loadLeaveRequests: loadLeaveRequests,
+    saveLeaveRequests: saveLeaveRequests,
+    updateRequestStatus: updateRequestStatus,
+    initializeApp: initializeApp
+  };
+}));
+</code></pre>
+      </details>
+    </article>
+    <!-- complete-source-appendix -->
+  </main>
+</body>
+</html>

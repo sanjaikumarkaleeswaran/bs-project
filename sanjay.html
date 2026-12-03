@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sanjay's Apache/Nginx, release verification, and recovery guide for the ITTechGenie leave portal.">
+  <title>Sanjay | Web Server, Release &amp; Recovery Guide</title>
+  <style>
+    :root { --ink:#172b4d; --muted:#66758b; --line:#dfe6ef; --blue:#2468c9; --navy:#102a43; --canvas:#f3f6fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--canvas); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { padding:28px max(5vw,20px); background:var(--navy); color:#fff; }
+    header p { margin:6px 0 0; color:#d7e2ef; }
+    main { width:min(1000px,92%); margin:24px auto 60px; }
+    article { margin:16px 0; padding:clamp(18px,3vw,30px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3rem); }
+    h2 { margin:0 0 12px; color:var(--navy); font-size:1.45rem; }
+    h3 { margin:20px 0 6px; color:#234466; }
+    a { color:var(--blue); }
+    code { padding:2px 5px; border-radius:4px; background:#edf2f7; overflow-wrap:anywhere; }
+    pre { overflow:auto; padding:14px; border-radius:8px; background:#101b2a; color:#e7edf5; }
+    pre code { padding:0; background:none; color:inherit; }
+    li { margin:7px 0; }
+    .note { padding:12px; border-left:4px solid #e09b32; background:#fff7e9; }
+    @media print { body { background:#fff; } header { background:#fff; color:#111; padding:10px 0; } header p { color:#333; } main { width:100%; } article { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="Team.html">← Team guide</a></p>
+    <h1>Sanjay — Web Server, Release &amp; Recovery Engineer</h1>
+    <p>Own Apache/Nginx setup, VM deployment verification, release availability, and rollback/recovery evidence.</p>
+  </header>
+  <main>
+    <article id="complete-git-workflow">
+      <h2>Complete v1.0/v1.1 recovery and verification workflow</h2>
+      <p>Sanjay does not merge application changes or copy app files manually. Pull main, verify the live release, create a recovery branch for a revert, push it, open a PR, and verify the reviewed deployment.</p>
+      <h3>1. Sync and identify the released commit</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git log --oneline --decorate -10</code></pre>
+      <h3>2. Verify v1.0 or v1.1 on the VM</h3>
+      <pre><code># VM commands
+cloud-init status --wait
+sudo systemctl is-active apache2 nginx
+sudo nginx -t
+sudo apache2ctl configtest
+curl --fail --show-error http://127.0.0.1:8080/
+curl --fail --show-error http://127.0.0.1/
+ls -l /var/www/html
+
+# Capture GitHub Actions result and public VM URL separately.</code></pre>
+      <h3>3. Create a recovery branch</h3>
+      <pre><code>git switch -c recovery/revert-faulty-release
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git diff --check
+git --no-pager diff HEAD~1 HEAD
+git push -u origin HEAD</code></pre>
+      <h3>4. Open and manage the recovery PR handoff</h3>
+      <pre><code>gh pr create --base main --head HEAD \
+  --title "Recovery: revert faulty portal release" \
+  --body "Reverts the identified faulty release commit and restores the last reviewed working UI."
+
+gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+      <p>Hand the PR to Fardeen for review/merge. Neha verifies Test; Sanjay verifies the live public page after Deploy.</p>
+      <h3>5. Sync and record recovery evidence</h3>
+      <pre><code># After approved merge:
+git switch main
+git pull --ff-only origin main
+git --no-pager log --oneline --decorate -10
+
+# Record Actions run, revert commit, public URL, and restored UI.
+# Do not use git reset --hard or force-push main.</code></pre>
+    </article>
+    <article id="v1-0-v1-1-release-runbook">
+      <h2>v1.0 and v1.1 verification and rollback runbook</h2>
+      <h3>v1.0 initial deployment</h3>
+      <ol>
+        <li>Confirm GitHub <code>main</code> points to the reviewed v1.0 commit.</li>
+        <li>Capture the successful Test and Deploy Actions jobs and public VM URL.</li>
+        <li>Verify <code>/var/www/html/index.html</code>, Nginx on port 80, and Apache on port 8080.</li>
+        <li>Demonstrate submit, balance deduction, cancellation, persistence, filtering, and Manager actions.</li>
+      </ol>
+      <h3>v1.0 web-server setup branch and PR</h3>
+      <pre><code>git status --short --branch
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git switch -c infra/webserver-v1-setup
+
+# Edit terraform/setup.sh only; verify its syntax.
+bash -n terraform/setup.sh
+git diff --check
+git add terraform/setup.sh
+git diff --cached --check
+git commit -m "infra: configure web server for portal v1.0"
+git push -u origin HEAD
+gh pr create --base main --head HEAD \
+  --title "Infra: prepare web server for v1.0" \
+  --body "Configures Apache on 8080 and Nginx proxy on 80 for the initial release."
+gh pr view --web
+gh pr checks
+# Merge only after approval and required checks pass.
+git switch main
+git pull --ff-only origin main</code></pre>
+      <h3>v1.1 PR release</h3>
+      <ol>
+        <li>Confirm <code>feature/enhanced-dashboard</code> is merged through PR only after Neha's tests pass.</li>
+        <li>After the main push, follow Test → Deploy, then verify the public page refreshes to v1.1.</li>
+        <li>Repeat the v1.0 smoke test and verify the v1.1 enhancement specifically.</li>
+      </ol>
+      <h3>v1.1 release verification (no server code change expected)</h3>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git --no-pager log --oneline --decorate -5
+
+# Do not create an empty PR or manually copy app files.
+# Verify the merged release through Actions and the public VM URL.</code></pre>
+      <pre><code># On the VM
+cloud-init status --wait
+sudo systemctl is-active apache2 nginx
+sudo nginx -t
+sudo apache2ctl configtest
+curl --fail --show-error http://127.0.0.1:8080/
+curl --fail --show-error http://127.0.0.1/
+ls -l /var/www/html</code></pre>
+      <h3>Faulty release and recovery</h3>
+      <pre><code># Repository root
+git switch main
+git pull --ff-only origin main
+git log --oneline --decorate -10
+
+# Create the reviewed recovery branch
+git switch -c recovery/revert-faulty-v1
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git diff --check
+git push -u origin recovery/revert-faulty-v1
+
+# Open a PR and let Fardeen manage approval/merge.
+# Neha verifies the green Test job; Sanjay verifies public recovery.</code></pre>
+      <p>Never use force-push or <code>git reset --hard</code> on shared <code>main</code>. Record the faulty commit, revert commit, successful recovery deployment, and restored public UI.</p>
+    </article>
+    <article>
+<h2>1. Your responsibility and files</h2>
+<ul>
+  <li><code>terraform/setup.sh</code> — Apache backend on port 8080, Nginx public reverse proxy on port 80, and service startup.</li>
+  <li>Release/recovery — verify v1.0 and v1.1 deployment and demonstrate a safe recovery after a faulty release.</li>
+  <li>Coordinate VM/IP readiness with Ishwarya, workflow results with Neha, and PR/merge scheduling with Fardeen.</li>
+</ul>
+<p>Fardeen owns GitHub administration and <code>app/app.js</code>. Avni owns the page HTML/CSS; Neha owns tests and CI/CD; Ishwarya owns Terraform resource declarations. Do not edit another member's files without coordinating.</p>
+<p>Do not handle or expose repository secrets or private-key contents. Fardeen and Neha coordinate Actions secret names; you verify web-server readiness and public availability.</p>
+    </article>
+
+    <article>
+<h2>Your timing and AI prompt</h2>
+<ol>
+  <li><strong>Day 0:</strong> Coordinate with Ishwarya on the Terraform custom-data interface for <code>terraform/setup.sh</code>. Fardeen handles repository setup and the first team push.</li>
+  <li><strong>Day 1:</strong> Review and test Apache/Nginx setup: Apache on port 8080, Nginx proxy on port 80. Coordinate VM requirements and service startup with Ishwarya.</li>
+  <li><strong>Day 1–2:</strong> After Ishwarya provisions the approved VM, verify cloud-init, Apache/Nginx status, and public HTTP. Report readiness to Fardeen and Neha without exchanging secret values.</li>
+  <li><strong>After the first main deployment:</strong> Check the Actions result with Neha, then verify the public VM page and record the commit, run, and deployed version. Do not merge PRs or modify GitHub settings; Fardeen owns that work.</li>
+  <li><strong>Day 2–3:</strong> Verify v1.0/v1.1 availability. For the separate faulty-release demo, identify the faulty commit, prepare a recovery revert on a branch, ask Fardeen to review/merge it under repository rules, then verify the recovery deployment.</li>
+</ol>
+<p><strong>Prompt template (use only if helpful):</strong></p>
+<pre><code>Review terraform/setup.sh for the ITTechGenie VM. Confirm Apache serves /var/www/html on port 8080 and Nginx reverse-proxies public port 80 to Apache. Explain safe service checks, deployment verification, and a recovery revert prepared on a branch for Fardeen to review. Do not expose secrets or recommend manually copying application files.</code></pre>
+<p class="note">This is a reusable prompt template, not proof it was used. Save the real prompt and review notes only if you actually use AI assistance.</p>
+    </article>
+
+    <article>
+<h2>2. Web-server responsibilities</h2>
+<h3>Apache and Nginx configuration</h3>
+<ol>
+  <li>Own <code>terraform/setup.sh</code> and coordinate its use as Terraform VM custom data with Ishwarya.</li>
+  <li>Confirm Apache serves static files from <code>/var/www/html</code> on port 8080 and Nginx listens on port 80 and proxies to <code>127.0.0.1:8080</code>.</li>
+  <li>Before first release, confirm cloud-init completed, both services are enabled/running, and the public endpoint responds. Give readiness information to Neha and Fardeen.</li>
+  <li>After a successful main-branch deployment, verify the page from the public URL and record version/commit and Actions run evidence. GitHub Actions copies files automatically; do not manually copy release files.</li>
+</ol>
+<p class="note"><strong>Handoff:</strong> Fardeen manages GitHub branches, PRs, reviews, and merges; Neha owns CI/CD code and job results. You own the VM web-server setup and confirm the application is available after the automated deployment.</p>
+<p>The full setup script appears in the source appendix below. Do not edit Terraform resource declarations or CI workflow code as part of this ownership.</p>
+    </article>
+
+    <article>
+<h2>3. Release and recovery steps</h2>
+<ol>
+  <li>For v1.0, show the reviewed main commit, successful Test and Deploy jobs, and the initial application at the public VM URL.</li>
+  <li>For v1.1, confirm Avni and Fardeen completed the dashboard enhancement, Neha's tests pass, and the reviewed PR is merged.</li>
+  <li>Follow the post-merge Actions run from Test to Deploy. Verify the public VM page and record the commit, run, and deployed version.</li>
+  <li>Demonstrate a faulty release separately from a test-blocked release. The faulty release passes tests but is intentionally shown to require recovery.</li>
+  <li>Prepare the recovery revert on a branch and hand it to Fardeen to manage review/merge through repository policy. Verify the recovery deployment and public page; never reset or force-push shared <code>main</code>.</li>
+</ol>
+<pre><code># Inspect release history
+git status --short --branch
+git switch main
+git pull --ff-only origin main
+git log --oneline --decorate -10
+
+# After identifying the approved faulty commit and coordinating the recovery PR:
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git show --stat --oneline HEAD</code></pre>
+<p>Do not merge or push a recovery directly to <code>main</code>. Fardeen manages its PR and merge; the workflow deploys the reviewed recovery after its tests pass.</p>
+    </article>
+
+    <article>
+<h2>4. Git commands</h2>
+<p>Run from the repository root to inspect release state or prepare a recovery branch. Fardeen administers the PR and merge; coordinate before publishing recovery work.</p>
+<pre><code>git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git log --oneline --decorate -8
+
+# Record the target faulty commit, then create a recovery branch only after team agreement.
+git switch -c recovery/restore-working-release
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git diff --check
+git show --stat --oneline HEAD</code></pre>
+<p>Hand the recovery branch to Fardeen for PR review/merge. Record the merge commit and Actions run with Neha. Never display secret values.</p>
+<h3>Defence hand-off</h3>
+<p>Explain Apache on port 8080 behind Nginx on port 80, how to verify service health and the public page after deployment, and your part in a safe faulty-release recovery. Fardeen explains GitHub PR/merge handling; Neha explains the test gate.</p>
+<p><strong>Hand-off:</strong> “I verified the VM web-server path and application availability. Fardeen will explain the GitHub review/merge flow; Neha will show why a failed test cannot reach Deploy.”</p>
+<p class="note"><strong>Remember:</strong> Azure hosts the static files; employee leave data stays in each browser's localStorage.</p>
+<p><a href="Team.html">Return to the team guide</a></p>
+    </article>
+
+    <article id="complete-source">
+      <h2>Web-server source file</h2>
+      <p class="note">Use the current repository file <a href="../terraform/setup.sh"><code>terraform/setup.sh</code></a> as authoritative. The expandable copy below is a reference snapshot; compare with the current script before operating the VM. v1.1 uses the same server configuration unless an approved infrastructure change says otherwise.</p>
+      <details>
+        <summary><code>terraform/setup.sh</code> — reference snapshot</summary>
+        <p>Sanjay owns this VM bootstrap file for Apache, Nginx reverse proxy, static directory permissions, and service startup.</p>
+        <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get install -y apache2 nginx
+
+cat &gt; /etc/apache2/ports.conf &lt;&lt;&#x27;APACHE_PORTS&#x27;
+Listen 8080
+APACHE_PORTS
+
+cat &gt; /etc/apache2/sites-available/ittechgenie-leave-portal.conf &lt;&lt;&#x27;APACHE_SITE&#x27;
+&lt;VirtualHost *:8080&gt;
+    ServerName localhost
+    DocumentRoot /var/www/html
+
+    &lt;Directory /var/www/html&gt;
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    &lt;/Directory&gt;
+
+    ErrorLog ${APACHE_LOG_DIR}/ittechgenie-error.log
+    CustomLog ${APACHE_LOG_DIR}/ittechgenie-access.log combined
+&lt;/VirtualHost&gt;
+APACHE_SITE
+
+a2dissite 000-default.conf
+a2ensite ittechgenie-leave-portal.conf
+
+install -d -o azureuser -g www-data -m 0755 /var/www/html
+chown -R azureuser:www-data /var/www/html
+find /var/www/html -type d -exec chmod 0755 {} \;
+find /var/www/html -type f -exec chmod 0644 {} \;
+
+cat &gt; /etc/nginx/sites-available/ittechgenie-leave-portal &lt;&lt;&#x27;NGINX_SITE&#x27;
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+NGINX_SITE
+
+rm -f /etc/nginx/sites-enabled/default
+ln -sfn /etc/nginx/sites-available/ittechgenie-leave-portal /etc/nginx/sites-enabled/ittechgenie-leave-portal
+
+apache2ctl configtest
+nginx -t
+systemctl enable apache2 nginx
+systemctl restart apache2
+systemctl restart nginx
+</code></pre>
+      </details>
+    </article>
+    <!-- complete-source-appendix -->
+  </main>
+</body>
+</html>
