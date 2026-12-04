@@ -32,6 +32,19 @@
     <p>Own JavaScript behavior and manage repository setup, branches, PRs, reviews, and merge coordination.</p>
   </header>
   <main>
+    <article id="team-execution-order">
+      <h2>Fardeen — execution order and rubric responsibility</h2>
+      <ol>
+        <li><strong>Step 1 — start first:</strong> create the repository and <code>main</code>, invite members, protect branches, merge repository bootstrap, and coordinate PR review rules.</li>
+        <li><strong>Parallel build:</strong> create <code>feature/leave-request-logic</code>; implement <code>app/app.js</code>, agree the DOM contract with Avni, and coordinate tests with Neha.</li>
+        <li><strong>Infrastructure handoff:</strong> configure Actions secret names with Neha and receive only public VM values; never access or publish private SSH key contents.</li>
+        <li><strong>Step 2 — v1.0:</strong> merge the passing, reviewed v1.0 PR(s) through GitHub. The main push triggers Test and Deploy.</li>
+        <li><strong>Step 3 — failed gate:</strong> do not merge Neha's deliberate failing demo. Keep it temporary and ensure its failure cannot deploy.</li>
+        <li><strong>Step 4 — v1.1:</strong> coordinate <code>feature/v1.1-summary</code>, merge the reviewed PR after tests pass, and confirm the deployment handoff.</li>
+        <li><strong>Step 5 — faulty release/recovery:</strong> coordinate creation of the faulty commit that passes basic Jest checks and deploys visibly. Review Sanjay's <code>recovery/revert-faulty-release</code> PR and merge the successful revert.</li>
+      </ol>
+      <p><strong>Rubric:</strong> Fardeen owns Rubric #3 Git/GitHub administration and jointly owns Rubric #2 application development with Avni. Fardeen also supports CI/CD, testing, infrastructure, server, and final release evidence with the appropriate owner.</p>
+    </article>
     <article id="complete-git-workflow">
       <h2>Complete v1.0 and v1.1 Git and GitHub workflow</h2>
       <p>Pull <code>main</code> before every branch, edit only assigned files, push the branch, open the PR, wait for review and passing tests, merge through GitHub, then pull <code>main</code> locally.</p>
@@ -221,29 +234,226 @@ git pull --ff-only origin main</code></pre>
     </article>
 
     <article>
-      <h2>3. GitHub administration and first push</h2>
-      <ol>
-        <li>Create or confirm the repository and <code>main</code>, invite the five members, and agree branch naming and reviewers.</li>
-        <li>Make the first team push on <code>setup/repository-bootstrap</code> with the README/project skeleton. Open a PR; do not push directly to <code>main</code>. If this repository already has those files, do not overwrite or duplicate them.</li>
-        <li>Set or verify a ruleset/branch protection requiring a PR and approved review for <code>main</code>, plus the required Test check where supported. The workflow runs tests; it does not approve or merge PRs.</li>
-        <li>For each member's PR, check target branch, file ownership, focused diff, passing Test status, approval, and deployment impact. Merge only after approval and only when Neha, Ishwarya, and Sanjay confirm the first deployment prerequisites are ready.</li>
-        <li>Coordinate with Neha to configure the names <code>AZURE_VM_IP</code>, <code>AZURE_VM_USER</code>, and <code>AZURE_SSH_KEY</code> in repository Actions secrets. Never view, send, or record the secret values.</li>
-        <li>After a merge to <code>main</code>, check that Actions runs Test and then Deploy. Neha explains CI; Sanjay verifies the VM URL/services. No one manually copies application files.</li>
-      </ol>
-      <pre><code># First bootstrap push (only if the repository has not already been bootstrapped)
-git status --short --branch
-git switch -c setup/repository-bootstrap
-git add README.md
-git diff --cached --check
-git diff --cached
-git commit -m "docs: bootstrap project repository"
-git push -u origin setup/repository-bootstrap
-# Open a PR to main; do not merge before deployment prerequisites are ready.
+      <h2>3. Complete GitHub repository creation, file setup, PR, release, and evidence</h2>
+      <p>This is Fardeen's exact repository-administration sequence, from the repository name to the final verified release. The canonical repository is <code>sanjaikumarkaleeswaran/Employee-Leave-Management-Portal</code>, and the default branch must be <code>main</code>.</p>
 
-# Review management (GitHub CLI is optional; run gh auth login first)
+      <h3>Step 1 — Prepare GitHub and the local project</h3>
+      <pre><code>cd /root/EmployeeLeaveManagementPortal
+git --version
+node --version
+npm --version
+gh --version
+
+gh auth login
 gh auth status
+
+git config --global user.name "Fardeen"
+git config --global user.email "YOUR_VERIFIED_GITHUB_EMAIL"
+
+git status --short --branch
+git branch --show-current</code></pre>
+
+      <h3>Step 2 — Create or confirm the repository name</h3>
+      <p>The repository name is <strong>Employee-Leave-Management-Portal</strong>. If it does not exist, create it with GitHub CLI. Use <code>--private</code> unless the instructor requires public access.</p>
+      <pre><code># Create the repository from the existing project folder, once only.
+gh repo create sanjaikumarkaleeswaran/Employee-Leave-Management-Portal \
+  --private --source=. --remote=origin
+
+# If the repository was created on GitHub before the local project,
+# attach the canonical remote instead:
+git remote add origin \
+  https://github.com/sanjaikumarkaleeswaran/Employee-Leave-Management-Portal.git
+
+# If origin already points somewhere else, replace it:
+git remote set-url origin \
+  https://github.com/sanjaikumarkaleeswaran/Employee-Leave-Management-Portal.git
+
+git remote -v
+git branch -M main</code></pre>
+
+      <h3>Step 3 — Confirm every repository file before staging</h3>
+      <p>Use only project files and never stage credentials or generated infrastructure state.</p>
+      <pre><code>git status --short
+git --no-pager diff --stat
+find . -maxdepth 2 -type f | sort
+
+# Review forbidden or generated files before adding anything.
+git check-ignore -v \
+  terraform/.terraform 2&gt;/dev/null || true
+git check-ignore -v terraform/terraform.tfstate 2&gt;/dev/null || true
+git check-ignore -v tests/node_modules 2&gt;/dev/null || true
+
+# Never use "git add ." if private keys, plans, state, or tfvars are untracked.</code></pre>
+
+      <h3>Step 4 — Create the repository-bootstrap branch</h3>
+      <p>Do not push setup files directly to <code>main</code>. Fardeen creates the first reviewed branch containing the README, team documentation, application, tests, Terraform, and workflow.</p>
+      <pre><code>git switch main
+git pull --ff-only origin main
+git switch -c setup/repository-bootstrap
+
+git add \
+  .gitignore \
+  README.md \
+  TEAM.md \
+  PROJECT.md \
+  step.md \
+  app \
+  tests \
+  terraform \
+  .github
+
+git diff --cached --check
+git --no-pager diff --cached --stat
+git --no-pager diff --cached
+
+git commit -m "docs: bootstrap ITTechGenie portal repository"
+git push -u origin setup/repository-bootstrap</code></pre>
+
+      <h3>Step 5 — Open and verify the bootstrap pull request</h3>
+      <pre><code>gh pr create --repo sanjaikumarkaleeswaran/Employee-Leave-Management-Portal \
+  --base main --head setup/repository-bootstrap \
+  --title "Setup: bootstrap ITTechGenie portal repository" \
+  --body "Adds the project files, five-member guides, tests, Terraform, and GitHub Actions workflow."
+
+gh pr view --repo sanjaikumarkaleeswaran/Employee-Leave-Management-Portal --web
+gh pr checks
 gh pr list --base main</code></pre>
-      <p class="note"><strong>First release push:</strong> The first push that triggers deployment to <code>main</code> must come from an approved GitHub merge after the VM and Actions secrets are ready, and only if the main-branch Test job passes.</p>
+      <p>The bootstrap PR must be reviewed and all required checks must pass before the merge owner merges it through GitHub. Do not merge a pending or failing PR.</p>
+
+      <h3>Step 6 — Protect <code>main</code> and invite the team</h3>
+      <ol>
+        <li>Open <strong>Settings → Collaborators and teams</strong> and invite Avni, Neha, Ishwarya, and Sanjay.</li>
+        <li>Open <strong>Settings → Branches</strong> or a repository ruleset and protect <code>main</code>.</li>
+        <li>Require at least one approving pull-request review.</li>
+        <li>Require the <code>Test</code> status check after it appears in GitHub Actions.</li>
+        <li>Disable direct pushes to <code>main</code>, force-push, and branch deletion.</li>
+        <li>Require a branch to be up to date before merging if the repository rules allow it.</li>
+      </ol>
+      <p>Fardeen is responsible for repository administration and merge coordination. Neha owns workflow code and does not bypass branch protection. Repository rules—not workflow YAML—approve or merge pull requests.</p>
+
+      <h3>Step 7 — Configure the three GitHub Actions secrets</h3>
+      <p>Open <strong>Settings → Secrets and variables → Actions</strong>, then add:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Secret</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>AZURE_VM_IP</code></td><td>The approved VM public IP from <code>terraform output -raw vm_public_ip</code></td></tr>
+            <tr><td><code>AZURE_VM_USER</code></td><td><code>azureuser</code>, unless the approved VM configuration specifies another user</td></tr>
+            <tr><td><code>AZURE_SSH_KEY</code></td><td>The full approved private SSH key, including header and footer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Coordinate values with Neha and the cloud/server owners, but never print, place, or commit private-key or secret contents.</p>
+
+      <h3>Step 8 — Member clone and assigned branch instructions</h3>
+      <pre><code>git clone https://github.com/sanjaikumarkaleeswaran/Employee-Leave-Management-Portal.git
+cd Employee-Leave-Management-Portal
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+
+# Avni
+git switch -c feature/frontend-v1
+
+# Fardeen
+git switch -c feature/leave-request-logic
+
+# Neha
+git switch -c ci/test-and-deploy
+# Alternative: git switch -c test/leave-portal-regression
+
+# Ishwarya
+git switch -c infra/azure-release-readiness
+
+# Sanjay
+git switch -c infra/webserver-v1-setup</code></pre>
+      <p>All members edit only assigned files. A focused PR may add a v1.1 branch with <code>feature/enhanced-dashboard</code>.</p>
+
+      <h3>Step 9 — Run local checks and open each feature PR</h3>
+      <pre><code># At the repository root
+git status --short --branch
+git diff --check
+git --no-pager diff
+
+# Stage only the member's owned file(s)
+git add &lt;owned-files-only&gt;
+git diff --cached --check
+git --no-pager diff --cached --stat
+git commit -m "clear: describe this reviewed change"
+git push -u origin HEAD
+
+# Run application tests in the tests directory
+cd tests
+npm ci
+npm test
+cd ..
+
+# Open a PR to main
+gh pr create --base main --head HEAD \
+  --title "Clear release or change title" \
+  --body "Lists owned files changed, local checks run, test evidence, review needs, and release impact."
+
+gh pr view --web
+gh pr checks
+gh pr status</code></pre>
+
+      <h3>Step 10 — Review PR ownership and release readiness</h3>
+      <ol>
+        <li>Confirm the PR targets <code>main</code>.</li>
+        <li>Confirm one owner edit per file or a justified coordinated change.</li>
+        <li>Review no secrets, private keys, state, plan, credentials, or dependency folders are included.</li>
+        <li>Confirm Neha's <code>Test</code> check passes.</li>
+        <li>Confirm required human approval exists.</li>
+        <li>For first deployment: confirm Ishwarya's infrastructure is ready, Sanjay can verify HTTP, and the three Actions secrets exist.</li>
+        <li>Do not merge pending, failing, unapproved, or incorrectly scoped work.</li>
+      </ol>
+
+      <h3>Step 11 — Merge through GitHub and sync <code>main</code></h3>
+      <pre><code># Fardeen or the approved merge owner performs this after approval:
+gh pr merge --merge --delete-branch
+
+# Every team member synchronizes the reviewed merge
+git switch main
+git pull --ff-only origin main
+git fetch --prune origin
+git --no-pager log --oneline --decorate -5
+git branch --show-current
+
+# Record evidence:
+# branch + PR + approving review + merge commit + Actions run + public URL</code></pre>
+      <p>A merge commit pushed to <code>main</code> creates a new Test job. The Deploy job starts only after Test passes and only for a push to <code>main</code>.</p>
+
+      <h3>Step 12 — Final CI/CD and live verification</h3>
+      <ol>
+        <li>Neha records the passing <code>Test</code> job and confirms failed tests block Deploy.</li>
+        <li>Neha confirms Deploy is restricted to successful pushes to <code>main</code>, not feature branches or PR events.</li>
+        <li>Ishwarya provides the approved VM/network and public-IP evidence.</li>
+        <li>Sanjay verifies Apache on port 8080, Nginx on port 80, and the public portal URL.</li>
+        <li>Avni and Fardeen demonstrate v1.0 and the planned v1.1 enhancement only after its PR is merged and deployed.</li>
+        <li>Fardeen records final branch, PR, reviewer, merge SHA, GitHub Actions run, release version, and public URL.</li>
+      </ol>
+
+      <h3>Step 13 — Fault, failure, and recovery controls</h3>
+      <pre><code># To demonstrate a failed test, use a temporary branch only.
+git switch main
+git pull --ff-only origin main
+git switch -c demo/intentional-test-failure
+# Add one clearly incorrect temporary assertion.
+git add tests/app.test.js
+git commit -m "test: demonstrate blocked deployment"
+git push -u origin demo/intentional-test-failure
+# Open a PR, capture the failed Test evidence, close it, and delete the demo branch.
+
+# To revert a faulty release, identify the faulty commit and use a recovery branch.
+git switch main
+git pull --ff-only origin main
+git log --oneline --decorate -10
+git switch -c recovery/revert-faulty-release
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git push -u origin recovery/revert-faulty-release
+# Open a reviewed PR; Neha verifies Test and Sanjay verifies live recovery.</code></pre>
+
+      <p class="note"><strong>Final stop rules:</strong> never push setup or application work directly to <code>main</code>, never force-push shared branches, never merge pending or failing work, never commit secrets or Terraform state/plan/private-key files, never reset shared <code>main</code>, and never manually copy <code>app/*</code> to the Azure VM. GitHub is the release record and every deployed change must pass the PR and merge workflow.</p>
     </article>
 
     <article>
