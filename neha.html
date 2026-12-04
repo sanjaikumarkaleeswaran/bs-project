@@ -32,6 +32,18 @@
     <p>Own test quality, regression evidence, and the automated test/deployment gate.</p>
   </header>
   <main>
+    <article id="team-execution-order">
+      <h2>Neha — execution order and rubric responsibility</h2>
+      <ol>
+        <li><strong>Step 1 — after Fardeen creates the repository:</strong> create <code>ci/test-and-deploy</code>, add tests and <code>.github/workflows/deploy.yml</code>, and merge them so <code>main</code> contains the active CI/CD setup.</li>
+        <li><strong>Parallel build:</strong> agree acceptance criteria and DOM contracts with Avni/Fardeen. Test stable requirements before and after implementation.</li>
+        <li><strong>Step 2 — v1.0:</strong> run Test locally and in GitHub Actions. A passing PR permits Fardeen to merge; a passing push to <code>main</code> permits Deploy.</li>
+        <li><strong>Step 3 — failed gate:</strong> create <code>test/failed-gate-demo</code>, add one incorrect assertion, push and capture red Test evidence, and confirm Deploy is skipped. Restore the passing suite and remove the demo.</li>
+        <li><strong>Step 4 — v1.1:</strong> add/update tests for the summary enhancement, then confirm green checks before Fardeen merges <code>feature/v1.1-summary</code>.</li>
+        <li><strong>Step 5 — faulty/release/revert:</strong> confirm the faulty commit is visible but passes basic tests, verify Test/Deploy evidence, then verify Test passes for Sanjay's revert PR before Fardeen merges recovery.</li>
+      </ol>
+      <p><strong>Rubric:</strong> Neha owns Rubric #4 CI/CD automation (15 marks) and Rubric #5 automated testing/failure handling (15 marks), and contributes evidence to Rubric #3 and #8.</p>
+    </article>
     <article id="complete-git-workflow">
       <h2>Complete v1.0 and v1.1 test and CI Git workflow</h2>
       <p>Pull <code>main</code> first, work on a test or CI branch, run Jest locally, push, open a PR, prove the failure gate safely, wait for review, then merge only passing work through GitHub.</p>
