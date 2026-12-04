@@ -32,6 +32,18 @@
     <p>Own the portal's HTML page structure and responsive CSS styling.</p>
   </header>
   <main>
+    <article id="team-execution-order">
+      <h2>Avni — execution order and rubric responsibility</h2>
+      <ol>
+        <li><strong>Step 1 — after Fardeen creates the repository:</strong> wait for <code>main</code> and branch protection, then agree HTML IDs and v1.0 markup contract with Fardeen and test expectations with Neha.</li>
+        <li><strong>Parallel build:</strong> create <code>feature/frontend-v1</code>, implement only <code>app/index.html</code> and <code>app/styles.css</code>, run local tests, push, and open a PR.</li>
+        <li><strong>Step 2 — v1.0:</strong> provide the final frontend PR with passing Neha Test checks; Fardeen merges only after review. Sanjay verifies the deployed UI.</li>
+        <li><strong>Step 3 — failed gate:</strong> do not merge Neha's deliberate failure. Rebuild or verify only against a passing test branch.</li>
+        <li><strong>Step 4 — v1.1:</strong> join <code>feature/v1.1-summary</code>, add the enhanced summary/dashboard markup and v1.1 badge styling, and update only owned frontend files.</li>
+        <li><strong>Step 5 — faulty/revert:</strong> do not edit live VM files manually. After Sanjay creates the revert PR and Fardeen merges it, verify that the final frontend in the recovery deployment is correct.</li>
+      </ol>
+      <p><strong>Rubric:</strong> Avni owns Rubric #2 (OpenAI-assisted frontend development and working portal evidence) jointly with Fardeen, contributes to Rubric #3 Git evidence, and supports Rubric #8 live v1.0/v1.1/recovery demonstration.</p>
+    </article>
     <article id="complete-git-workflow">
       <h2>Complete v1.0 and v1.1 Git workflow</h2>
       <p>Run every command from the repository root. <strong>Pull first, create one focused branch, validate, push, open a PR, wait for review and passing tests, merge from GitHub, then pull main again.</strong></p>
