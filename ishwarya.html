@@ -32,6 +32,18 @@
     <p>Own approved Azure infrastructure provisioning, Terraform validation, and VM/network readiness.</p>
   </header>
   <main>
+    <article id="team-execution-order">
+      <h2>Ishwarya — execution order and rubric responsibility</h2>
+      <ol>
+        <li><strong>Step 1 — after Fardeen creates the repository:</strong> create <code>infra/azure-release-readiness</code> and implement only approved Terraform resource declarations and variables.</li>
+        <li>After review, validate and plan, obtain approval, and apply only the approved Azure infrastructure in Central India.</li>
+        <li>Coordinate <code>terraform/setup.sh</code> with Sanjay, pass readiness to Neha, and record the public VM IP for <code>AZURE_VM_IP</code>. Never send or commit the private key or Terraform state.</li>
+        <li><strong>Step 2 — v1.0:</strong> confirm the VM/network remains ready before Fardeen merges the app PR and GitHub Actions deploys v1.0.</li>
+        <li><strong>Steps 3–4:</strong> provide infrastructure evidence for failed-test and v1.1 demonstrations; no infrastructure change is normally required for v1.1 app files.</li>
+        <li><strong>Step 5 — final rollback:</strong> confirm infrastructure remains stable during the faulty release and Sanjay's revert deployment.</li>
+      </ol>
+      <p><strong>Rubric:</strong> Ishwarya owns Rubric #6 Terraform and Azure VM provisioning (15 marks), contributes to architecture evidence, and supports Rubric #8 deployment readiness.</p>
+    </article>
     <article id="complete-git-workflow">
       <h2>Complete v1.0 and v1.1 Terraform Git workflow</h2>
       <p>Pull <code>main</code>, verify the existing Azure resource group in the selected subscription, create an infrastructure branch, change only Terraform files, validate and plan, get approval, push and open a PR, then merge only after team review.</p>
