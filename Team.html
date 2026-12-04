@@ -180,13 +180,98 @@
 <body>
   <header class="hero">
     <div class="hero-inner">
-      <p class="eyebrow">ITTechGenie · ITG-DEVOPS-002</p>
+      <p class="eyebrow">ITTechGenie � ITG-DEVOPS-002</p>
       <h1>Team &amp; Live Defence Guide</h1>
       <p>Responsibilities, implementation ownership, preparation sequence, defence order, evidence, and rollback for the Employee Leave Management Portal.</p>
     </div>
   </header>
 
   <main>
+    <section class="card" id="complete-execution-order">
+      <h2>Complete team execution order: step 1 to final rollback</h2>
+      <p>This is the required implementation and defence sequence. A later step may start only after the dependency before it is complete.</p>
+
+      <h3>Step 1  Repository, cloud/server, app, and CI/CD foundation</h3>
+      <ol>
+        <li><strong>Fardeen starts:</strong> create or confirm <code>sanjaikumarkaleeswaran/Employee-Leave-Management-Portal</code>, create <code>main</code>, invite all members, and protect <code>main</code>. No direct push to <code>main</code>.</li>
+        <li><strong>Ishwarya and Sanjay run the cloud/server track:</strong> Ishwarya commits <code>terraform/main.tf</code>, <code>terraform/variables.tf</code>, and <code>terraform/outputs.tf</code>; Sanjay commits <code>terraform/setup.sh</code>. Both change files on separate reviewed branches or a coordinated infrastructure PR.</li>
+        <li>Ishwarya validates Terraform, obtains approval, and applies it. Sanjay verifies SSH, Apache on port 8080, and Nginx on port 80.</li>
+        <li>Ishwarya records the public VM IP. Fardeen and Neha configure <code>AZURE_VM_IP</code>, <code>AZURE_VM_USER</code>, and <code>AZURE_SSH_KEY</code>; private key contents must never be shared in chat, Git, logs, or screenshots.</li>
+        <li><strong>Neha starts CI/CD:</strong> merge the Jest test suite and <code>.github/workflows/deploy.yml</code> so <code>main</code> has an active Test job and a Deploy job whose condition is a passing push to <code>main</code>.</li>
+        <li><strong>Avni and Fardeen build v1.0 in parallel:</strong> Avni implements HTML/CSS, Fardeen implements JavaScript behavior, and both coordinate IDs and test expectations with Neha.</li>
+      </ol>
+
+      <h3>Step 2  v1.0 initial production release</h3>
+      <ol>
+        <li>Avni, Fardeen, and Neha complete their reviewed v1.0 branches and PRs.</li>
+        <li>GitHub Actions runs the Test job. Fardeen merges only passing, reviewed work to <code>main</code>.</li>
+        <li>The push to <code>main</code> runs Test again and then Deploy because Test passes and the event is a main-branch push.</li>
+        <li>Sanjay verifies <code>http://&lt;VM_PUBLIC_IP&gt;/</code>, Apache/Nginx, and v1.0 submit/filter/balance/cancellation behavior.</li>
+      </ol>
+
+      <h3>Step 3  intentional failed-test gate demo</h3>
+      <ol>
+        <li>Neha creates <code>test/failed-gate-demo</code>, adds one deliberate incorrect Jest assertion, and pushes it.</li>
+        <li>GitHub Actions runs Test and records the failure.</li>
+        <li>Deploy is skipped or blocked because it requires a passing Test job. There is no Azure deployment for this branch or PR.</li>
+        <li>Neha captures evidence, closes the demo PR, deletes the branch, restores the correct assertion, and reruns tests.</li>
+      </ol>
+
+      <h3>Step 4  v1.1 enhanced summary release</h3>
+      <ol>
+        <li>Avni, Fardeen, and Neha use <code>feature/v1.1-summary</code>, or equivalent coordinated feature branches, to add the enhanced leave summary and change the visible badge to v1.1.</li>
+        <li>The PR runs and passes Test, receives review, and is merged through GitHub by Fardeen.</li>
+        <li>The merge push runs Test and Deploy; Sanjay verifies v1.1 at the public VM URL.</li>
+      </ol>
+
+      <h3>Step 5  faulty release and final revert recovery</h3>
+      <ol>
+        <li>Fardeen and Neha coordinate a clearly visible UI/runtime bug that may still pass the basic Jest suite.</li>
+        <li>Merge the faulty commit to <code>main</code> through a reviewed PR so Actions deploys it and Sanjay captures the faulty live result.</li>
+        <li>Sanjay finishes last: identify the faulty commit, create <code>recovery/revert-faulty-release</code>, run <code>git revert &lt;FAULTY_COMMIT_SHA&gt;</code>, push the branch, and open a PR.</li>
+        <li>Neha confirms the Test job passes; Fardeen merges the recovery PR; the resulting main push deploys the reverted v1.1 code. Sanjay verifies recovery at the public URL and records final evidence/screenshots.</li>
+      </ol>
+
+      <pre><code># Start: Fardeen
+git switch -c setup/repository-bootstrap
+# Open and merge reviewed repository/CI setup PRs
+
+# Parallel foundation
+git switch -c infra/azure-release-readiness  # Ishwarya
+git switch -c infra/webserver-v1-setup       # Sanjay
+git switch -c ci/test-and-deploy              # Neha
+git switch -c feature/frontend-v1             # Avni
+git switch -c feature/leave-request-logic     # Fardeen
+
+# v1.1
+git switch -c feature/v1.1-summary
+
+# Failed-test demo
+git switch -c test/failed-gate-demo
+
+# Final recovery
+git switch -c recovery/revert-faulty-release
+git revert &lt;FAULTY_COMMIT_SHA&gt;
+git push -u origin recovery/revert-faulty-release</code></pre>
+
+      <h3>8-area assessment rubric and owners</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No.</th><th>Assessment area</th><th>Marks</th><th>Primary owner(s)</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Project understanding and architecture</td><td>10</td><td>All five members</td></tr>
+            <tr><td>2</td><td>OpenAI-assisted application development, prompts, and working portal</td><td>15</td><td>Avni and Fardeen</td></tr>
+            <tr><td>3</td><td>Git and GitHub source management</td><td>10</td><td>Fardeen and all members</td></tr>
+            <tr><td>4</td><td>CI/CD pipeline automation</td><td>15</td><td>Neha</td></tr>
+            <tr><td>5</td><td>Automated testing and failed-test handling</td><td>15</td><td>Neha</td></tr>
+            <tr><td>6</td><td>Terraform and Azure VM provisioning</td><td>15</td><td>Ishwarya</td></tr>
+            <tr><td>7</td><td>Apache and Nginx configuration</td><td>10</td><td>Sanjay</td></tr>
+            <tr><td>8</td><td>Deployment, rollback, v1.0/v1.1, and final demonstration</td><td>10</td><td>Sanjay and all members</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Finish order:</strong> Fardeen starts repository administration, Ishwarya provisions Azure, Neha activates CI/CD, Avni/Fardeen deliver the app, and Sanjay finishes by verifying the live final revert recovery and evidence pack.</p>
+    </section>
     <section class="card" id="common-git-workflow">
       <h2>Complete team Git, pull, push, and PR workflow</h2>
       <p>Every member follows the same sequence: start from latest <code>main</code>, create a focused branch, change only owned files, validate locally, commit, push, open a PR, wait for review and passing checks, merge through GitHub, and pull <code>main</code> again.</p>
@@ -233,7 +318,7 @@ git --no-pager log --oneline --decorate -5</code></pre>
       <h2>Step 1 to final: GitHub repository setup for every member</h2>
       <p>Fardeen owns the repository setup and merge coordination. The exact GitHub repository name is <code>Employee-Leave-Management-Portal</code>, under owner <code>sanjaikumarkaleeswaran</code>, at <code>https://github.com/sanjaikumarkaleeswaran/Employee-Leave-Management-Portal</code>.</p>
 
-      <h3>Step 1 — Prerequisites and account access</h3>
+      <h3>Step 1  Prerequisites and account access</h3>
       <ol>
         <li>Install Git, Node.js 20+, GitHub CLI, Azure CLI, and Terraform if the assigned role uses them.</li>
         <li>Confirm access to the GitHub account that will own or administer the repository.</li>
@@ -248,7 +333,7 @@ gh auth status
 git config --global user.name "Your Full Name"
 git config --global user.email "YourGitHubEmail@example.com"</code></pre>
 
-      <h3>Step 2 — Create or confirm the repository</h3>
+      <h3>Step 2  Create or confirm the repository</h3>
       <p>For a new repository, Fardeen runs this once from the project folder. A private repository is recommended for a class team; use public only if the instructor requires public access.</p>
       <pre><code>cd /root/EmployeeLeaveManagementPortal
 git branch -M main
@@ -267,7 +352,7 @@ git remote set-url origin \
 git remote -v
 git status --short --branch</code></pre>
 
-      <h3>Step 3 — Make the bootstrap branch and first pull request</h3>
+      <h3>Step 3  Make the bootstrap branch and first pull request</h3>
       <p>Do not push an initial setup directly to <code>main</code>. Fardeen creates a reviewable bootstrap branch containing the project files.</p>
       <pre><code>git switch main
 git pull --ff-only origin main
@@ -288,9 +373,9 @@ gh pr view --web
 gh pr checks
 # Approvals and required checks must pass before the merge owner merges.</code></pre>
 
-      <h3>Step 4 — Protect <code>main</code> and configure review rules</h3>
+      <h3>Step 4  Protect <code>main</code> and configure review rules</h3>
       <ol>
-        <li>Open the repository <strong>Settings → Branches</strong> and add a ruleset or branch protection rule for <code>main</code>.</li>
+        <li>Open the repository <strong>Settings � Branches</strong> and add a ruleset or branch protection rule for <code>main</code>.</li>
         <li>Require at least one approving review before merging.</li>
         <li>Require the <code>Test</code> status check; add the exact check name after it first appears in GitHub Actions.</li>
         <li>Require branches to be up to date before merging when repository rules permit it.</li>
@@ -298,8 +383,8 @@ gh pr checks
         <li>Fardeen verifies rules and PR access; Neha owns workflow YAML; team members do not change rules to bypass checks.</li>
       </ol>
 
-      <h3>Step 5 — Configure Azure Actions secrets securely</h3>
-      <p>Open <strong>Settings → Secrets and variables → Actions → New repository secret</strong>. Ishwarya supplies the public IP, Fardeen and Neha coordinate setup, and no one prints or commits the private key.</p>
+      <h3>Step 5  Configure Azure Actions secrets securely</h3>
+      <p>Open <strong>Settings � Secrets and variables � Actions � New repository secret</strong>. Ishwarya supplies the public IP, Fardeen and Neha coordinate setup, and no one prints or commits the private key.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Secret name</th><th>Value source</th></tr></thead>
@@ -311,7 +396,7 @@ gh pr checks
         </table>
       </div>
 
-      <h3>Step 6 — Every member clones and creates an assigned branch</h3>
+      <h3>Step 6  Every member clones and creates an assigned branch</h3>
       <pre><code>git clone https://github.com/sanjaikumarkaleeswaran/Employee-Leave-Management-Portal.git
 cd Employee-Leave-Management-Portal
 
@@ -336,7 +421,7 @@ git switch -c infra/azure-release-readiness
 git switch -c infra/webserver-v1-setup</code></pre>
       <p>Only the one named member uses their assigned branch. Each member stages only owned files, runs local checks, commits, pushes, and opens a PR targeting <code>main</code>.</p>
 
-      <h3>Step 7 — Pull request, review, merge, and deployment</h3>
+      <h3>Step 7  Pull request, review, merge, and deployment</h3>
       <pre><code># Validate and push the member branch
 git diff --check
 git --no-pager diff
@@ -364,7 +449,7 @@ git pull --ff-only origin main
 git --no-pager log --oneline --decorate -5
 git branch --show-current</code></pre>
 
-      <h3>Step 8 — Final verification and evidence</h3>
+      <h3>Step 8  Final verification and evidence</h3>
       <ol>
         <li>Neha records the passing or intentionally failing <code>Test</code> check.</li>
         <li>Neha verifies that failed tests block deployment and that only pushes to <code>main</code> enter Deploy.</li>
@@ -624,13 +709,13 @@ git push -u origin recovery/revert-faulty-release
         <table>
           <thead><tr><th>When</th><th>Owner</th><th>Work and handoff</th></tr></thead>
           <tbody>
-            <tr><td>Day 0 — kickoff</td><td>Fardeen</td><td>Create/confirm the GitHub repository and <code>main</code>, invite members, agree branch names/review rules, then make the <strong>first team push</strong> from <code>setup/repository-bootstrap</code> with the README/project skeleton. Open a PR; do not push directly to <code>main</code>.</td></tr>
-            <tr><td>Day 1 — parallel build</td><td>Avni + Fardeen</td><td>Work on separate feature branches. Avni builds HTML/CSS; Fardeen builds JavaScript behavior. Each pushes their own branch and opens a PR; Neha checks tests as they arrive. Save actual prompts/review notes if AI assistance is used.</td></tr>
-            <tr><td>Day 1 — test pipeline</td><td>Neha</td><td>Prepare Jest tests and the GitHub Actions workflow on a feature branch. Verify every branch push and PR to <code>main</code> runs Test; verify Deploy has <code>needs: test</code> and the main-push condition.</td></tr>
-            <tr><td>Day 1–2 — cloud/server prep</td><td>Ishwarya + Sanjay + Neha</td><td>Ishwarya formats, validates, plans, and applies Terraform only after approval. Sanjay prepares Apache/Nginx and confirms VM HTTP. Neha and Fardeen coordinate Actions secret names and ensure required values are configured securely.</td></tr>
+            <tr><td>Day 0  kickoff</td><td>Fardeen</td><td>Create/confirm the GitHub repository and <code>main</code>, invite members, agree branch names/review rules, then make the <strong>first team push</strong> from <code>setup/repository-bootstrap</code> with the README/project skeleton. Open a PR; do not push directly to <code>main</code>.</td></tr>
+            <tr><td>Day 1  parallel build</td><td>Avni + Fardeen</td><td>Work on separate feature branches. Avni builds HTML/CSS; Fardeen builds JavaScript behavior. Each pushes their own branch and opens a PR; Neha checks tests as they arrive. Save actual prompts/review notes if AI assistance is used.</td></tr>
+            <tr><td>Day 1  test pipeline</td><td>Neha</td><td>Prepare Jest tests and the GitHub Actions workflow on a feature branch. Verify every branch push and PR to <code>main</code> runs Test; verify Deploy has <code>needs: test</code> and the main-push condition.</td></tr>
+            <tr><td>Day 12  cloud/server prep</td><td>Ishwarya + Sanjay + Neha</td><td>Ishwarya formats, validates, plans, and applies Terraform only after approval. Sanjay prepares Apache/Nginx and confirms VM HTTP. Neha and Fardeen coordinate Actions secret names and ensure required values are configured securely.</td></tr>
             <tr><td>Before first deploy</td><td>Neha + Ishwarya + Fardeen + Sanjay</td><td>Confirm VM/public IP is reachable, Apache/Nginx are ready, SSH is restricted, and <code>AZURE_VM_IP</code>, <code>AZURE_VM_USER</code>, and <code>AZURE_SSH_KEY</code> are configured as Actions secrets. Test deploy prerequisites without exposing secret values.</td></tr>
-            <tr><td>Day 2 — initial release</td><td>Fardeen merges; Neha and Sanjay verify</td><td>After PR checks and approval, Fardeen merges the ready PR(s) to <code>main</code>. This main push runs Test, then Deploy if Test passes. This is the <strong>first deployment-triggering main push</strong>; it must not be a direct unreviewed push.</td></tr>
-            <tr><td>Day 3 — release rehearsal</td><td>All owners</td><td>Avni/Fardeen finish v1.1 changes; Neha tests them; Fardeen manages reviewed PRs; Sanjay confirms automatic deployment and recovery; Ishwarya confirms infrastructure remains healthy. Demonstrate failed-test blocking separately from faulty-release rollback.</td></tr>
+            <tr><td>Day 2  initial release</td><td>Fardeen merges; Neha and Sanjay verify</td><td>After PR checks and approval, Fardeen merges the ready PR(s) to <code>main</code>. This main push runs Test, then Deploy if Test passes. This is the <strong>first deployment-triggering main push</strong>; it must not be a direct unreviewed push.</td></tr>
+            <tr><td>Day 3  release rehearsal</td><td>All owners</td><td>Avni/Fardeen finish v1.1 changes; Neha tests them; Fardeen manages reviewed PRs; Sanjay confirms automatic deployment and recovery; Ishwarya confirms infrastructure remains healthy. Demonstrate failed-test blocking separately from faulty-release rollback.</td></tr>
           </tbody>
         </table>
       </div>
@@ -638,17 +723,17 @@ git push -u origin recovery/revert-faulty-release
       <h3>Prompt templates for assigned work</h3>
       <p>These are starter prompts, not evidence that they were used. Customize them, review generated suggestions, and retain the real prompt and human changes only if you actually use AI assistance.</p>
       <ul>
-        <li><strong>Avni:</strong> “Work only on <code>app/index.html</code> and <code>app/styles.css</code>. Build an accessible, responsive leave form and dashboard for the required employee fields. Preserve existing DOM IDs and form names used by <code>app/app.js</code> and tests. Do not add backend, storage, or JavaScript behavior. Explain the changes and a manual desktop/mobile verification checklist.”</li>
-        <li><strong>Fardeen:</strong> “Work only on <code>app/app.js</code>. Implement/verify required-field and date validation, unique leave IDs, Pending status, localStorage persistence, dashboard/filter rendering, and manager approve/reject for Pending requests. Preserve Avni’s DOM contract. Do not add a backend. Suggest focused tests for Neha to review.”</li>
-        <li><strong>Neha:</strong> “Review <code>tests/</code> and <code>.github/workflows/deploy.yml</code>. Ensure tests run for every branch push and PR to <code>main</code>, and Deploy requires Test and only runs on a successful push to <code>main</code>. Keep secrets in GitHub Actions secrets; explain how a failed test blocks deployment and how to verify the workflow.”</li>
-        <li><strong>Ishwarya:</strong> “Review the existing Terraform files for the approved Central India Azure VM, network, NSG, and public IP. Propose only the minimal changes needed, use variables, keep SSH restricted to an approved trusted IP, and show fmt/validate/plan checks. Do not apply or destroy resources without explicit approval; do not expose credentials or state.”</li>
-        <li><strong>Sanjay:</strong> “Review <code>terraform/setup.sh</code> for the ITTechGenie VM. Confirm Apache serves <code>/var/www/html</code> on port 8080 and Nginx reverse-proxies public port 80 to Apache. Explain safe service checks, deployment verification, and a recovery revert prepared on a branch for Fardeen to review. Do not expose secrets or recommend manually copying application files.”</li>
+        <li><strong>Avni:</strong> Work only on <code>app/index.html</code> and <code>app/styles.css</code>. Build an accessible, responsive leave form and dashboard for the required employee fields. Preserve existing DOM IDs and form names used by <code>app/app.js</code> and tests. Do not add backend, storage, or JavaScript behavior. Explain the changes and a manual desktop/mobile verification checklist.</li>
+        <li><strong>Fardeen:</strong> Work only on <code>app/app.js</code>. Implement/verify required-field and date validation, unique leave IDs, Pending status, localStorage persistence, dashboard/filter rendering, and manager approve/reject for Pending requests. Preserve Avnis DOM contract. Do not add a backend. Suggest focused tests for Neha to review.</li>
+        <li><strong>Neha:</strong> Review <code>tests/</code> and <code>.github/workflows/deploy.yml</code>. Ensure tests run for every branch push and PR to <code>main</code>, and Deploy requires Test and only runs on a successful push to <code>main</code>. Keep secrets in GitHub Actions secrets; explain how a failed test blocks deployment and how to verify the workflow.</li>
+        <li><strong>Ishwarya:</strong> Review the existing Terraform files for the approved Central India Azure VM, network, NSG, and public IP. Propose only the minimal changes needed, use variables, keep SSH restricted to an approved trusted IP, and show fmt/validate/plan checks. Do not apply or destroy resources without explicit approval; do not expose credentials or state.</li>
+        <li><strong>Sanjay:</strong> Review <code>terraform/setup.sh</code> for the ITTechGenie VM. Confirm Apache serves <code>/var/www/html</code> on port 8080 and Nginx reverse-proxies public port 80 to Apache. Explain safe service checks, deployment verification, and a recovery revert prepared on a branch for Fardeen to review. Do not expose secrets or recommend manually copying application files.</li>
       </ul>
     </section>
 
     <section class="card" id="demo">
       <h2>5. Live demo script</h2>
-      <h3>Employee journey — Avni</h3>
+      <h3>Employee journey  Avni</h3>
       <ol>
         <li>Start in Employee view; click <code>#manager-toggle</code> once to enter Manager view and again to return to Employee view.</li>
         <li>Demonstrate invalid data once, confirm the feedback, and confirm localStorage was not changed.</li>
@@ -658,14 +743,14 @@ git push -u origin recovery/revert-faulty-release
         <li>Set a status filter and reduce the viewport to show responsive stacking.</li>
         <li>After v1.1 is implemented and merged, show the enhanced dashboard and its passing PR checks. Until then, present it as planned work, not a current feature.</li>
       </ol>
-      <h3>Manager journey — Fardeen with Neha</h3>
+      <h3>Manager journey  Fardeen with Neha</h3>
       <ol>
         <li>Switch to <strong>Manager</strong>; point out that the request form is hidden and the dashboard title changes.</li>
         <li>Approve or reject a Pending request and show the updated status and count.</li>
         <li>Refresh and show that the status remains in the same browser profile.</li>
         <li>Neha opens the passing Jest/Actions evidence and explains that a failed test prevents Deploy.</li>
       </ol>
-      <h3>Infrastructure and release — Ishwarya, Sanjay, and Neha</h3>
+      <h3>Infrastructure and release  Ishwarya, Sanjay, and Neha</h3>
       <ul>
         <li>Ishwarya shows Terraform resources and explains the Azure network/VM provisioning. Sanjay explains the Nginx/Apache path.</li>
         <li>Fardeen shows repository branches, PR review, and merge commit. Sanjay shows Apache/Nginx, deployed availability, and recovery.</li>
@@ -688,7 +773,7 @@ git push -u origin recovery/revert-faulty-release
           </tbody>
         </table>
       </div>
-      <p><strong>Hand-off order:</strong> “Avni owns the page and styling” → “Fardeen owns JavaScript behavior and GitHub management” → “Neha owns tests and the deployment gate” → “Ishwarya owns Terraform/Azure” → “Sanjay explains web servers, deployment verification, release and recovery.”</p>
+      <p><strong>Hand-off order:</strong> Avni owns the page and styling � Fardeen owns JavaScript behavior and GitHub management � Neha owns tests and the deployment gate � Ishwarya owns Terraform/Azure � Sanjay explains web servers, deployment verification, release and recovery.</p>
     </section>
 
     <section class="card" id="questions">
@@ -717,10 +802,11 @@ git push -u origin recovery/revert-faulty-release
         <li><span class="check">All members:</span> No private key or secret values visible in source, logs, screenshots, or presentation.</li>
       </ul>
       <h3>Final closing statement</h3>
-      <p>“We delivered a browser-based leave workflow, verified core behavior with Jest, described infrastructure with Terraform, gated deployment with GitHub Actions, and documented the cloud and recovery process. This is a demonstration system, not a production HR platform.”</p>
+      <p>We delivered a browser-based leave workflow, verified core behavior with Jest, described infrastructure with Terraform, gated deployment with GitHub Actions, and documented the cloud and recovery process. This is a demonstration system, not a production HR platform.</p>
     </section>
   </main>
 
-  <footer>ITTechGenie Employee Leave Management Portal · Team defence guide</footer>
+  <footer>ITTechGenie Employee Leave Management Portal � Team defence guide</footer>
 </body>
 </html>
+ 
